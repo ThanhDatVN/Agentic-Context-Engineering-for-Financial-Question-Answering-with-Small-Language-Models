@@ -1,12 +1,16 @@
 {
   "schema": "ace-finqa.results.v2",
   "schema_version": 2,
-  "result_profile": "strict-v1",
+  "result_profile": "mixed-protocol",
   "source": {
     "predictions": "results/predictions/",
     "analysis": "results/analysis/paired_comparison.json",
-    "evaluator": "src/ace_finqa/evaluation.py",
-    "thesis_archive": "docs/thesis-results.md"
+    "evaluator": {
+      "baseline": "Original notebook ea_match and pa_match flags",
+      "ace_finqa": "src/ace_finqa/evaluation.py (strict-v1)"
+    },
+    "thesis_archive": "docs/thesis-results.md",
+    "baseline_metrics": "historical_evidence.files.baseline_records"
   },
   "task": {
     "dataset": "FinQA",
@@ -17,15 +21,16 @@
     "final_inference_api_free": true
   },
   "primary_result": {
-    "label": "Saved FinQA test predictions recomputed with strict-v1",
-    "metric_profile": "strict-v1",
+    "label": "Original reported baseline and strict-v1 ACE result",
+    "metric_profile": "mixed-protocol",
     "baseline": {
-      "name": "Qwen3-8B FS-9",
-      "execution_correct": 724,
-      "program_correct": 642,
+      "name": "Qwen3-8B Eng-Prompt (FS-9)",
+      "execution_correct": 683,
+      "program_correct": 604,
       "total": 1147,
-      "execution_accuracy_pct": 63.12,
-      "program_accuracy_pct": 55.97
+      "execution_accuracy_pct": 59.55,
+      "program_accuracy_pct": 52.66,
+      "metric_profile": "legacy-notebook"
     },
     "ace_finqa": {
       "name": "ACE-FinQA",
@@ -33,13 +38,13 @@
       "program_correct": 687,
       "total": 1147,
       "execution_accuracy_pct": 67.74,
-      "program_accuracy_pct": 59.9
+      "program_accuracy_pct": 59.9,
+      "metric_profile": "strict-v1"
     },
-    "improvement_over_baseline": {
-      "additional_execution_correct": 53,
-      "additional_program_correct": 45,
-      "execution_accuracy_points": 4.62075,
-      "program_accuracy_points": 3.923278
+    "displayed_rate_difference": {
+      "execution_accuracy_points": 8.19,
+      "program_accuracy_points": 7.24,
+      "basis": "Difference of displayed two-decimal percentages from distinct evaluators; not a paired improvement estimate."
     }
   },
   "historical_evidence": {
@@ -124,13 +129,15 @@
     "thesis-4.4": "tables/table_4_4_model_comparison.csv",
     "thesis-4.5": "tables/table_4_5_ace_gain_over_qwen3_by_steps.csv",
     "thesis-4.6": "tables/table_4_6_qwen3_ace_outcomes.csv",
-    "thesis-4.7": "tables/table_4_7_ablation.csv"
+    "thesis-4.7": "tables/table_4_7_ablation.csv",
+    "primary-test": "tables/test_results.csv"
   },
   "figures": {
     "strict_test_comparison": "figures/paired_comparison.svg",
     "thesis_model_comparison": "figures/model_comparison.svg",
     "thesis_complexity_gain": "figures/complexity_gain.svg",
-    "thesis_ablation_effects": "figures/ablation_effects.svg"
+    "thesis_ablation_effects": "figures/ablation_effects.svg",
+    "primary_test_comparison": "figures/test_results.svg"
   },
   "thesis_reported": {
     "label": "FinQA test result reported in Thesis Table 4.4",
@@ -183,5 +190,10 @@
       "sha256": "8a7d7f53bf368e3dbedd53d860a4da2afbcfe1843ec0d4e20f7a86c31c8a8e36",
       "bullets": 3
     }
+  },
+  "same_evaluator_analysis": {
+    "metric_profile": "strict-v1",
+    "path": "analysis/paired_comparison.json",
+    "purpose": "Rescore both saved prediction sets for paired diagnostics; does not replace the reported baseline."
   }
 }

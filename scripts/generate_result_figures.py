@@ -268,6 +268,7 @@ def _ablation() -> str:
 
 def generated_figures() -> dict[str, str]:
     return {
+        "test_results.svg": _paired_comparison(published=True),
         "paired_comparison.svg": _paired_comparison(),
         "model_comparison.svg": _model_comparison(),
         "complexity_gain.svg": _complexity_gain(),
@@ -275,7 +276,7 @@ def generated_figures() -> dict[str, str]:
     }
 
 
-def _paired_comparison() -> str:
+def _paired_comparison(*, published: bool = False) -> str:
     import io
 
     import matplotlib
@@ -286,6 +287,14 @@ def _paired_comparison() -> str:
     report = json.loads(
         (ROOT / "results/analysis/paired_comparison.json").read_text(encoding="utf-8")
     )
+    primary = json.loads((ROOT / "results/manifest.json").read_text(encoding="utf-8"))[
+        "primary_result"
+    ]
+    if published:
+        report = {
+            "baseline": {"counts": primary["baseline"]},
+            "candidate": {"counts": primary["ace_finqa"]},
+        }
     with plt.rc_context(
         {
             "svg.fonttype": "none",
@@ -308,7 +317,11 @@ def _paired_comparison() -> str:
                 (-0.16, "execution", BLUE, "Execution accuracy"),
                 (0.16, "program", PURPLE, "Program accuracy"),
             ):
-                value = 100 * counts[f"{metric}_correct"] / counts["total"]
+                value = (
+                    counts[f"{metric}_accuracy_pct"]
+                    if published
+                    else 100 * counts[f"{metric}_correct"] / counts["total"]
+                )
                 axis.barh(
                     index + offset,
                     value,
@@ -317,7 +330,12 @@ def _paired_comparison() -> str:
                     label=legend if index == 0 else None,
                 )
                 axis.text(value + 1.0, index + offset, f"{value:.2f}%", va="center", color=INK)
-        axis.set_yticks([0, 1], ["Qwen3-8B FS-9", "ACE-FinQA"])
+        labels = (
+            ["Qwen3-8B FS-9\nOriginal notebook", "ACE-FinQA\nstrict-v1"]
+            if published
+            else ["Qwen3-8B FS-9", "ACE-FinQA"]
+        )
+        axis.set_yticks([0, 1], labels)
         axis.tick_params(axis="both", length=0, pad=9, colors=INK)
         axis.set_xlim(0, 100)
         axis.set_xticks(range(0, 101, 20), [f"{x}%" for x in range(0, 101, 20)])
@@ -325,7 +343,11 @@ def _paired_comparison() -> str:
         figure.text(
             0.06,
             0.91,
-            "Financial reasoning with an adaptive playbook",
+            (
+                "Reported baseline and current ACE result"
+                if published
+                else "Financial reasoning with an adaptive playbook"
+            ),
             fontsize=17,
             weight="bold",
             color=INK,
@@ -333,20 +355,34 @@ def _paired_comparison() -> str:
         figure.text(
             0.06,
             0.85,
-            "FinQA test | 1,147 questions | annotated evidence | strict-v1",
+            (
+                "FinQA test | 1,147 questions | annotated evidence | different evaluators"
+                if published
+                else "FinQA test | 1,147 questions | annotated evidence | strict-v1"
+            ),
             fontsize=11,
             color=MUTED,
         )
         axis.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncols=2, frameon=False)
-        ea = report["paired"]["execution_accuracy"]
-        pa = report["paired"]["program_accuracy"]
-        lo, hi = ea["bootstrap_95_ci_points"]
+        if published:
+            delta = primary["displayed_rate_difference"]
+            footer = (
+                f"Displayed-rate difference: EA +{delta['execution_accuracy_points']:.2f} pp | "
+                f"PA +{delta['program_accuracy_points']:.2f} pp (different evaluators)"
+            )
+        else:
+            ea = report["paired"]["execution_accuracy"]
+            pa = report["paired"]["program_accuracy"]
+            lo, hi = ea["bootstrap_95_ci_points"]
+            footer = (
+                f"EA gain +{ea['delta_points']:.2f} pp "
+                f"(95% paired CI +{lo:.2f} to +{hi:.2f}) | "
+                f"PA gain +{pa['delta_points']:.2f} pp"
+            )
         figure.text(
             0.06,
             0.08,
-            f"EA gain +{ea['delta_points']:.2f} pp "
-            f"(95% paired CI +{lo:.2f} to +{hi:.2f}) | "
-            f"PA gain +{pa['delta_points']:.2f} pp",
+            footer,
             fontsize=11,
             color=MUTED,
         )

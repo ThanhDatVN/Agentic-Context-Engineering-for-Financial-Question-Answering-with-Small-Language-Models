@@ -1,0 +1,3 @@
+method,metric_profile,total,execution_correct,program_correct,execution_accuracy_pct,program_accuracy_pct
+Qwen3-8B Eng-Prompt (FS-9),legacy-notebook,1147,683,604,59.55,52.66
+ACE-FinQA,strict-v1,1147,777,687,67.74,59.90

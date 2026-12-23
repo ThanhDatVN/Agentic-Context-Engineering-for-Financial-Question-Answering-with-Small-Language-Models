@@ -17,6 +17,7 @@ class MetricProvenance(str, Enum):
     """How a metric artifact was produced."""
 
     STRICT_V1 = "strict-v1"
+    MIXED_PROTOCOL = "mixed-protocol"
     AUDITED_MULTI_PROFILE = "audited-multi-profile"
     THESIS_REPORTED = "thesis-reported"
     LEGACY_NOTEBOOK = "legacy-notebook"
@@ -142,6 +143,8 @@ def metric_provenance(payload: Any) -> MetricProvenance:
     if profile is None and isinstance(payload, Mapping):
         profile = payload.get("result_profile")
     schema = payload.get("schema") if isinstance(payload, Mapping) else None
+    if profile == MetricProvenance.MIXED_PROTOCOL.value and schema == "ace-finqa.results.v2":
+        return MetricProvenance.MIXED_PROTOCOL
     strict_schemas = (
         "ace-finqa.evaluation.",
         "ace-finqa.results.",

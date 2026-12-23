@@ -15,6 +15,33 @@ from ace_finqa.retrieval import benchmark_retrieval
 
 
 def artifacts(root: Path) -> dict[str, str]:
+    manifest = json.loads((root / "results/manifest.json").read_text(encoding="utf-8"))
+    primary_table = io.StringIO(newline="")
+    primary_writer = csv.writer(primary_table, lineterminator="\n")
+    primary_writer.writerow(
+        [
+            "method",
+            "metric_profile",
+            "total",
+            "execution_correct",
+            "program_correct",
+            "execution_accuracy_pct",
+            "program_accuracy_pct",
+        ]
+    )
+    for key in ("baseline", "ace_finqa"):
+        result = manifest["primary_result"][key]
+        primary_writer.writerow(
+            [
+                result["name"],
+                result["metric_profile"],
+                result["total"],
+                result["execution_correct"],
+                result["program_correct"],
+                f"{result['execution_accuracy_pct']:.2f}",
+                f"{result['program_accuracy_pct']:.2f}",
+            ]
+        )
     reports = []
     for name in ("qwen3_baseline", "ace_finqa"):
         report = evaluate_files(
@@ -62,6 +89,7 @@ def artifacts(root: Path) -> dict[str, str]:
     writer.writerow(
         [
             "method",
+            "metric_profile",
             "total",
             "execution_correct",
             "program_correct",
@@ -75,6 +103,7 @@ def artifacts(root: Path) -> dict[str, str]:
         writer.writerow(
             [
                 label,
+                "strict-v1",
                 c["total"],
                 c["execution_correct"],
                 c["program_correct"],
@@ -88,6 +117,7 @@ def artifacts(root: Path) -> dict[str, str]:
         return json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
     return {
+        "results/tables/test_results.csv": primary_table.getvalue(),
         "results/analysis/paired_comparison.json": encoded(comparison),
         "results/analysis/retrieval_benchmark.json": encoded(retrieval),
         "results/analysis/paired_changes.jsonl": "".join(

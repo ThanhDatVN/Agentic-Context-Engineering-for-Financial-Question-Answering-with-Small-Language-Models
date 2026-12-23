@@ -13,7 +13,7 @@ python -m pip install -e ".[dev]"
 
 For the exact development dependency versions used in CI, run `uv sync --locked --extra dev` instead. No model weights or API calls are used by CPU analysis.
 
-## Reproduce the published analysis
+## Verify reported results and reproduce diagnostics
 
 ```bash
 python scripts/run_analysis.py --check
@@ -22,7 +22,7 @@ python scripts/check_consistency.py
 ace-finqa verify-repo --data-dir data/finqa --results-dir results
 ```
 
-`run_analysis.py` reads the bundled dev/test data and saved test programs. It recomputes strict EA/PA, complexity buckets, paired gains and regressions, bootstrap intervals, exact McNemar tests, and report-local BM25 retrieval metrics. Omit `--check` to regenerate the analysis files. It runs from a shallow clone or source archive.
+`run_analysis.py` exports the declared main table to `results/tables/test_results.csv` and independently reads the bundled dev/test data and saved test programs. It recomputes strict-v1 diagnostic EA/PA, complexity buckets, paired gains and regressions, bootstrap intervals, exact McNemar tests, and report-local BM25 retrieval metrics. Omit `--check` to regenerate the analysis files. It runs from a shallow clone or source archive.
 
 To verify the connection to original run artifacts, use a full clone and run:
 
@@ -31,6 +31,8 @@ git fetch --unshallow  # only for a shallow clone
 python scripts/export_historical_predictions.py --check
 python scripts/audit_historical_results.py
 ```
+
+The original baseline remains 59.55% EA / 52.66% PA; ACE remains 67.74% EA / 59.90% PA under strict-v1. The main table labels their different evaluation protocols. The strict-v1 CLI rescores predictions for diagnostics and does not redefine the reported baseline.
 
 Export validation checks original blob hashes, dataset indices, source questions and gold programs. The retained historical metadata and the current notebook defaults are both recorded in [`results/manifest.json`](../results/manifest.json).
 

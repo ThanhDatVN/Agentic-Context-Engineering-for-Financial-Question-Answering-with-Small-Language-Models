@@ -15,6 +15,17 @@ from ace_finqa.artifacts import (
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_mixed_protocol_manifest_is_not_labeled_strict(self):
+        payload = {
+            "schema": "ace-finqa.results.v2",
+            "result_profile": "mixed-protocol",
+            "primary_result": {
+                "baseline": {"metric_profile": "legacy-notebook", "execution_accuracy_pct": 59.55},
+                "ace_finqa": {"metric_profile": "strict-v1", "execution_accuracy_pct": 67.74},
+            },
+        }
+        self.assertIs(metric_provenance(payload), MetricProvenance.MIXED_PROTOCOL)
+
     def test_paired_change_jsonl_requires_explicit_provenance_on_every_metric_row(self):
         row = {
             "schema": "ace-finqa.paired-change.v1",

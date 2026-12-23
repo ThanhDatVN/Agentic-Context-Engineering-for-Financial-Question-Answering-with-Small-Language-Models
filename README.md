@@ -12,19 +12,19 @@ ACE-FinQA builds a small, readable playbook of financial reasoning strategies in
 
 The repository includes experiment notebooks, saved test predictions, an arithmetic DSL executor, paired statistical analysis, and a report-local evidence retriever. Developed by **Lê Thành Đạt** at the University of Engineering and Technology, Vietnam National University, Hanoi.
 
-## Results you can reproduce
+## Test results
 
-Saved predictions on **1,147 FinQA test questions**, scored with the same `strict-v1` evaluator. Both saved runs use annotated evidence (`gold_inds`).
+**1,147 FinQA test questions**, with annotated evidence (`gold_inds`). The baseline retains its original notebook evaluation; ACE uses the repository's `strict-v1` evaluator.
 
-| Method | Execution accuracy | Program accuracy |
-|---|---:|---:|
-| Qwen3-8B FS-9 | 63.12% (724/1,147) | 55.97% (642/1,147) |
-| **ACE-FinQA** | **67.74% (777/1,147)** | **59.90% (687/1,147)** |
-| **Difference** | **+4.62 points** | **+3.92 points** |
+| Method | Execution accuracy | Program accuracy | Evaluation |
+|---|---:|---:|---|
+| Qwen3-8B FS-9 | 59.55% (683/1,147) | 52.66% (604/1,147) | Original notebook |
+| **ACE-FinQA** | **67.74% (777/1,147)** | **59.90% (687/1,147)** | `strict-v1` |
+| Difference of displayed rates | +8.19 points | +7.24 points | Different evaluators |
 
-The paired 95% bootstrap interval for the EA gain is **+2.53 to +6.71 points**. ACE fixes 103 baseline errors and introduces 50 regressions. Gains concentrate on 1–2-step programs; the saved test predictions show no EA gain on 3+-step programs. [Inspect the analysis and changed examples →](results/report.md)
+The rows use different evaluation protocols. The differences above are arithmetic on the displayed percentages, rather than a paired estimate of improvement. [Result sources](results/report.md) and [a separate same-evaluator analysis](results/analysis/report.md) document both records.
 
-![Recomputed execution and program accuracy](results/figures/paired_comparison.svg)
+![Original baseline and current ACE result, with evaluation protocols labeled](results/figures/test_results.svg)
 
 A separate **BM25 evidence-retrieval experiment** measures the step before reasoning: top-5 retrieval recovers all annotated facts for **69.40%** of test questions while reducing evidence characters by **81.37%**. These are retrieval measurements; answer accuracy with retrieved context requires a new inference run. The [original thesis tables](docs/thesis-results.md) are preserved separately.
 

@@ -66,7 +66,7 @@ The experiment tracks multiple best snapshots (composite, EA-constrained, and PA
 
 ## Evaluation semantics
 
-Recomputed metrics and raw counts are stored in `results/analysis/` and `results/manifest.json`; `results/tables/` preserves thesis transcriptions. Both cleaned notebooks use fail-closed FinQA execution, exact table-row lookup, percent-literal conversion, and answer comparison after rounding to five decimal places.
+The main table retains the original notebook baseline (59.55% EA / 52.66% PA) and the current strict-v1 ACE result (67.74% EA / 59.90% PA), with a declared evaluator for each row. The original baseline is checked against stored notebook flags. Same-evaluator recomputation is a separate diagnostic analysis under `results/analysis/`; its paired tests do not apply to the mixed-protocol main table. Both cleaned notebooks use fail-closed FinQA execution, exact table-row lookup, percent-literal conversion, and answer comparison after rounding to five decimal places.
 
 The CPU package provides the `strict-v1` fail-closed evaluator for development and regression testing. It converts percent literals to decimals, resolves FinQA table row labels, rejects invalid references, and returns structured errors for malformed programs. Its output must be labeled `strict-v1` and must not be represented as an official FinQA leaderboard result.
 
@@ -80,4 +80,4 @@ The `oracle`, `full` and `retrieved` prompt modes support a controlled context e
 
 Both saved test prediction sets are rescored with `strict-v1` and aligned by dataset index and ID. The analysis records improvements and regressions, recomputes all program-length buckets, estimates a paired percentile-bootstrap confidence interval with 10,000 question resamples, and applies a two-sided exact McNemar test to discordant correctness pairs. These tests condition on the saved runs.
 
-The [results report](../results/report.md) contains the recomputed measurements. The [thesis archive](thesis-results.md) preserves document-reported values and ablations with their original reporting protocol.
+The [diagnostic report](../results/analysis/report.md) contains the recomputed measurements; the [main report](../results/report.md) retains the original baseline. The [thesis archive](thesis-results.md) preserves document-reported values and ablations with their original reporting protocol.

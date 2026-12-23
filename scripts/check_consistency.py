@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-EXPECTED_PRIMARY = {
+EXPECTED_THESIS = {
     "baseline": {
         "execution_correct": 683,
         "program_correct": 604,
@@ -170,35 +170,61 @@ def _read_csv_rows(path: Path) -> list[tuple[str, ...]]:
 def _check_manifest(root: Path, issues: list[str]) -> None:
     manifest = _load_json(root / "results/manifest.json")
     _expect(issues, "manifest schema", manifest.get("schema"), "ace-finqa.results.v2")
-    _expect(issues, "metric profile", manifest.get("result_profile"), "strict-v1")
+    _expect(issues, "metric profile", manifest.get("result_profile"), "mixed-protocol")
     _expect(issues, "records", manifest.get("task", {}).get("records"), 1147)
     comparison = _load_json(root / "results/analysis/paired_comparison.json")
     primary = manifest["primary_result"]
-    for name, key in (("baseline", "baseline"), ("ace_finqa", "candidate")):
-        counts = comparison[key]["counts"]
-        result = primary[name]
-        _expect(issues, f"{name} total", result["total"], counts["total"])
-        for metric in ("execution", "program"):
-            count_key = f"{metric}_correct"
-            _expect(issues, f"{name} {count_key}", result[count_key], counts[count_key])
-            _expect(
-                issues,
-                f"{name} {metric} rate",
-                result[f"{metric}_accuracy_pct"],
-                round(100 * counts[count_key] / counts["total"], 2),
-            )
+    _expect(issues, "primary profile", primary["metric_profile"], "mixed-protocol")
+    _expect(issues, "baseline profile", primary["baseline"]["metric_profile"], "legacy-notebook")
+    _expect(issues, "ACE profile", primary["ace_finqa"]["metric_profile"], "strict-v1")
+    for field, expected in EXPECTED_THESIS["baseline"].items():
+        _expect(issues, f"reported baseline.{field}", primary["baseline"].get(field), expected)
+    counts = comparison["candidate"]["counts"]
+    result = primary["ace_finqa"]
+    _expect(issues, "ACE total", result["total"], counts["total"])
     for metric in ("execution", "program"):
-        observed = primary["improvement_over_baseline"]
-        paired = comparison["paired"][f"{metric}_accuracy"]
+        count_key = f"{metric}_correct"
+        rate_key = f"{metric}_accuracy_pct"
+        _expect(issues, f"ACE {count_key}", result[count_key], counts[count_key])
         _expect(
-            issues, f"{metric} gain", observed[f"{metric}_accuracy_points"], paired["delta_points"]
+            issues,
+            f"ACE {metric} rate",
+            result[rate_key],
+            round(100 * counts[count_key] / counts["total"], 2),
         )
         _expect(
             issues,
-            f"{metric} count gain",
-            observed[f"additional_{metric}_correct"],
-            paired["improved"] - paired["regressed"],
+            f"displayed {metric} difference",
+            primary["displayed_rate_difference"][f"{metric}_accuracy_points"],
+            round(result[rate_key] - primary["baseline"][rate_key], 2),
         )
+        paired = comparison["paired"][f"{metric}_accuracy"]
+        strict_baseline = comparison["baseline"]["counts"][count_key]
+        _expect(issues, f"paired {metric} baseline", paired["baseline_correct"], strict_baseline)
+        _expect(
+            issues, f"paired {metric} candidate", paired["candidate_correct"], counts[count_key]
+        )
+        _expect(
+            issues,
+            f"paired {metric} count gain",
+            paired["improved"] - paired["regressed"],
+            counts[count_key] - strict_baseline,
+        )
+    if "improvement_over_baseline" in primary:
+        issues.append("Mixed-protocol primary result must not claim a paired improvement")
+    with (root / "results/tables/test_results.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    _expect(issues, "primary table rows", len(rows), 2)
+    for row, key in zip(rows, ("baseline", "ace_finqa"), strict=True):
+        expected = primary[key]
+        _expect(issues, f"{key} table profile", row["metric_profile"], expected["metric_profile"])
+        for metric in ("execution", "program"):
+            _expect(
+                issues,
+                f"{key} table {metric}",
+                float(row[f"{metric}_accuracy_pct"]),
+                expected[f"{metric}_accuracy_pct"],
+            )
     for label, details in {**manifest["prediction_files"], **manifest["playbook_files"]}.items():
         path = root / details["path"]
         _expect(
@@ -214,7 +240,7 @@ def _check_manifest(root: Path, issues: list[str]) -> None:
                 len(path.read_text(encoding="utf-8").splitlines()),
                 details["records"],
             )
-    for group, expected in EXPECTED_PRIMARY.items():
+    for group, expected in EXPECTED_THESIS.items():
         recorded = manifest["thesis_reported"].get(group, {})
         for field, value in expected.items():
             _expect(issues, f"thesis_reported.{group}.{field}", recorded.get(field), value)
@@ -321,7 +347,7 @@ def _check_notebooks(root: Path, issues: list[str]) -> None:
 def _check_public_documents(root: Path, issues: list[str]) -> None:
     for relative in ("README.md", "results/report.md", "results/README.md"):
         text = (root / relative).read_text(encoding="utf-8")
-        for value in ("67.74%", "59.90%", "63.12%", "55.97%"):
+        for value in ("67.74%", "59.90%", "59.55%", "52.66%"):
             if value not in text:
                 issues.append(f"{relative}: missing primary result {value}")
     documents = [

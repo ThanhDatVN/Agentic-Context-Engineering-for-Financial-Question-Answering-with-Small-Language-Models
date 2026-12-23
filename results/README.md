@@ -1,12 +1,14 @@
 # Results
 
-Start with the [report](report.md). The primary result is computed from the saved test programs with `strict-v1`: **67.74% execution accuracy / 59.90% program accuracy** for ACE-FinQA, compared with **63.12% / 55.97%** for Qwen3-8B FS-9.
+Start with the [report](report.md). The original reported baseline is **59.55% execution accuracy / 52.66% program accuracy**. ACE-FinQA remains **67.74% / 59.90%** under `strict-v1`. Each method's evaluator is labeled in the primary table; their displayed-rate differences are +8.19 EA points / +7.24 PA points.
+
+The [same-evaluator diagnostics](analysis/report.md) rescore both prediction sets with `strict-v1` for paired analysis and do not replace the original baseline.
 
 | Directory / file | Role |
 |---|---|
 | [`predictions/`](predictions/) | All 1,147 prediction programs per method, with dataset IDs |
 | [`analysis/`](analysis/) | Paired statistics, changed examples, test metrics, retrieval benchmark |
-| [`tables/`](tables/) | Chapter 4 transcriptions using the original thesis reporting protocol |
+| [`tables/`](tables/) | Primary test table and Chapter 4 transcriptions, labeled by evaluation protocol |
 | [`figures/`](figures/) | SVGs generated from analysis or thesis tables, identified by caption |
 | [`manifest.json`](manifest.json) | Result counts, hashes, source artifacts and run configurations |
 
