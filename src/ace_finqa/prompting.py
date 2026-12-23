@@ -22,6 +22,7 @@ class ContextMode(str, Enum):
 
     ORACLE = "oracle"
     FULL = "full"
+    RETRIEVED = "retrieved"
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ class PromptSpec:
     system_prompt: str
     output_instruction: str = "Write the program in a ```plaintext block."
     context_mode: ContextMode = ContextMode.ORACLE
+    top_k: int = 5
 
 
 DEFAULT_SYSTEM_PROMPT = (
@@ -102,22 +104,31 @@ def _oracle_context(sample: Mapping[str, Any]) -> str:
             raise ContextBuildError("Oracle indices reference a missing table")
         rows = [table[0]]
         for index in sorted(set(table_indices)):
-            if not 0 < index < len(table):
+            if not 0 <= index < len(table):
                 raise ContextBuildError(f"Oracle table index out of range: {index}")
-            rows.append(table[index])
+            if index:
+                rows.append(table[index])
         parts.append(f"Table:\n{table_to_markdown(rows)}")
     if not parts:
         raise ContextBuildError("qa.gold_inds contains no usable text or table evidence")
     return "\n".join(parts)
 
 
-def build_context(sample: Mapping[str, Any], mode: ContextMode | str) -> str:
+def build_context(sample: Mapping[str, Any], mode: ContextMode | str, *, top_k: int = 5) -> str:
     """Build evidence in an explicitly selected mode."""
 
     try:
         selected = mode if isinstance(mode, ContextMode) else ContextMode(mode)
     except ValueError as exc:
         raise ContextBuildError(f"Unsupported context mode: {mode}") from exc
+    if selected is ContextMode.RETRIEVED:
+        from .retrieval import retrieve
+
+        question = sample.get("qa", {}).get("question")
+        if not isinstance(question, str):
+            raise ContextBuildError("Retrieved context requires qa.question")
+        evidence = retrieve(sample, question, top_k=top_k)
+        return "\n".join(f"[{unit.evidence_id}] {unit.text}" for unit in evidence)
     return _oracle_context(sample) if selected is ContextMode.ORACLE else _full_context(sample)
 
 
@@ -128,13 +139,14 @@ def build_user_prompt(
     output_instruction: str = "Write the program in a ```plaintext block.",
     playbook: str | None = None,
     few_shot_examples: Sequence[Mapping[str, Any]] | None = None,
+    top_k: int = 5,
 ) -> str:
     """Build a plain user message without a model-specific chat template."""
 
     qa = sample.get("qa")
     if not isinstance(qa, Mapping) or not isinstance(qa.get("question"), str):
         raise ContextBuildError("Sample is missing qa.question")
-    sections = [f"Context:\n{build_context(sample, context_mode)}"]
+    sections = [f"Context:\n{build_context(sample, context_mode, top_k=top_k)}"]
     if playbook and playbook.strip():
         sections.append("Learned strategies (secondary hints):\n" + playbook.strip())
     if few_shot_examples:
@@ -172,6 +184,7 @@ def build_messages(
                 output_instruction=spec.output_instruction,
                 playbook=playbook,
                 few_shot_examples=few_shot_examples,
+                top_k=spec.top_k,
             ),
         },
     ]

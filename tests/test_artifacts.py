@@ -15,6 +15,15 @@ from ace_finqa.artifacts import (
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_paired_change_jsonl_requires_explicit_provenance_on_every_metric_row(self):
+        row = {
+            "schema": "ace-finqa.paired-change.v1",
+            "metric_profile": "strict-v1",
+            "baseline": {"ea": False, "pa": False},
+        }
+        self.assertIs(metric_provenance([row]), MetricProvenance.STRICT_V1)
+        self.assertIs(metric_provenance([row, {"ea": True}]), MetricProvenance.LEGACY_NOTEBOOK)
+
     def test_strict_evaluation_v1_count_names_are_recognized(self) -> None:
         payload = {
             "schema": "ace-finqa.evaluation.v1",

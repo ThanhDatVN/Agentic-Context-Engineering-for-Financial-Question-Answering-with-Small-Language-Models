@@ -1,72 +1,34 @@
 # ACE-FinQA
 
+**Adaptive reasoning playbooks for financial question answering with Qwen3-8B.**
+
 [![CI](https://github.com/ThanhDatVN/Agentic-Context-Engineering-for-Financial-Question-Answering-with-Small-Language-Models/actions/workflows/ci.yml/badge.svg)](https://github.com/ThanhDatVN/Agentic-Context-Engineering-for-Financial-Question-Answering-with-Small-Language-Models/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)](https://www.python.org/)
-[![Research: FinQA](https://img.shields.io/badge/research-FinQA-6f42c1.svg)](https://github.com/czyssrs/FinQA)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
+[![MIT](https://img.shields.io/badge/License-MIT-16a34a.svg)](LICENSE)
 
-ACE-FinQA is the research codebase for **Evaluating Agentic Context Engineering for Small Language Models on Financial Reasoning Tasks (FinQA)**, an undergraduate thesis by Lê Thành Đạt at the University of Engineering and Technology, Vietnam National University, Hanoi.
+[Method](docs/methodology.md) · [Results](results/report.md) · [Run experiments](docs/reproducibility.md) · [Thesis](docs/thesis.pdf)
 
-📄 **[Read the full thesis (PDF)](docs/thesis.pdf)** · [Results](results/report.md) · [Methodology](docs/methodology.md) · [Reproducibility](docs/reproducibility.md)
+ACE-FinQA builds a small, readable playbook of financial reasoning strategies instead of fine-tuning model weights. Qwen3-8B generates executable FinQA programs; a training-time Reflector proposes strategies; a deterministic Curator verifies and maintains them. Final answer generation uses the local model and frozen playbook.
 
-The project investigates whether a small language model can improve financial program synthesis by evolving a compact, human-readable reasoning playbook instead of updating model weights. Qwen3-8B acts as the Generator, an OpenAI model acts as the training-time Reflector, and deterministic Python logic acts as the Curator. Final inference uses Qwen3-8B and the learned playbook without an API call. The cleaned rerun notebook defaults to GPT-4o mini; retained metadata from the historical run records GPT-4o.
+The repository includes experiment notebooks, saved test predictions, an arithmetic DSL executor, paired statistical analysis, and a report-local evidence retriever. Developed by **Lê Thành Đạt** at the University of Engineering and Technology, Vietnam National University, Hanoi.
 
-## Results
+## Results you can reproduce
 
-FinQA test split, 1,147 examples, oracle evidence.
+Saved predictions on **1,147 FinQA test questions**, scored with the same `strict-v1` evaluator. Both saved runs use annotated evidence (`gold_inds`).
 
-| Method | EA | PA |
+| Method | Execution accuracy | Program accuracy |
 |---|---:|---:|
-| Qwen3-8B Eng-Prompt (FS-9) | 59.55% | 52.66% |
-| FinQANet (RoBERTa-large) | 61.24% | 58.86% |
-| **ACE-FinQA** | **68.06%** | **61.90%** |
-| FinQANet-Gold (oracle retriever) | 70.00% | 68.76% |
-| Human Expert (CPA/MBA) | 91.16% | 87.49% |
+| Qwen3-8B FS-9 | 63.12% (724/1,147) | 55.97% (642/1,147) |
+| **ACE-FinQA** | **67.74% (777/1,147)** | **59.90% (687/1,147)** |
+| **Difference** | **+4.62 points** | **+3.92 points** |
 
-ACE-FinQA improves over the Qwen3-8B baseline by **8.51 EA points** and **9.24 PA points**, and over FinQANet by **6.82 EA points** and **3.04 PA points**.
+The paired 95% bootstrap interval for the EA gain is **+2.53 to +6.71 points**. ACE fixes 103 baseline errors and introduces 50 regressions. Gains concentrate on 1–2-step programs; the saved test predictions show no EA gain on 3+-step programs. [Inspect the analysis and changed examples →](results/report.md)
 
-The [results report](results/report.md) contains the full Chapter 4 tables and figures. Raw counts, the source commit and blob hashes of the retained run artifacts, and the recorded run configuration are machine-readable in [the result manifest](results/manifest.json).
+![Recomputed execution and program accuracy](results/figures/paired_comparison.svg)
 
-## Method
+A separate **BM25 evidence-retrieval experiment** measures the step before reasoning: top-5 retrieval recovers all annotated facts for **69.40%** of test questions while reducing evidence characters by **81.37%**. These are retrieval measurements; answer accuracy with retrieved context requires a new inference run. The [original thesis tables](docs/thesis-results.md) are preserved separately.
 
-```mermaid
-flowchart LR
-    D[FinQA question + oracle evidence] --> G[Qwen3-8B Generator]
-    G --> E[Execution and program diagnosis]
-    E --> R[Training-time Reflector]
-    R --> Q[Quality Gate + Verify-Iterate]
-    Q --> C[Deterministic Curator]
-    C --> P[Tier 1/2 playbook]
-    P --> G
-    P --> I[API-free final inference]
-```
-
-ACE-FinQA extends the Generator–Reflector–Curator loop with:
-
-- reasoning-aware outcomes that consider both answer execution and program structure;
-- static and behavioral validation for proposed playbook guidance;
-- cluster-aware retrieval and causal-lift tracking for reusable guidance;
-- checkpoint selection and pruning guarded by both EA and PA.
-
-The evaluation uses annotated FinQA evidence (`gold_inds`). Results therefore measure **oracle-context reasoning**, not end-to-end retrieval. See [Methodology](docs/methodology.md) for the complete design.
-
-## Repository structure
-
-```text
-.
-├── data/finqa/           # FinQA train/dev/test snapshots
-├── docs/                 # Method, results, reproducibility, and thesis
-├── notebooks/            # Clean, sectioned Colab experiment notebooks
-├── results/              # Result tables, figures, and the result manifest
-├── scripts/              # Validation and notebook maintenance tools
-├── src/ace_finqa/        # Tested CPU-safe package and CLI
-├── tests/                # Unit and repository consistency tests
-└── .github/workflows/    # Continuous integration
-```
-
-## Quick start
-
-The CPU package validates data, executes the FinQA DSL, evaluates prediction files, and checks repository artifacts. It does not download a model or call an external API.
+## Try it
 
 ```bash
 python -m venv .venv
@@ -74,54 +36,70 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 
-ace-finqa data-summary --data-dir data/finqa
-ace-finqa verify-repo --data-dir data/finqa --results-dir results
-python scripts/check_consistency.py
-python scripts/audit_historical_results.py  # requires full Git history
-python scripts/generate_result_figures.py --check
-python -m unittest discover -s tests -v
+# Reproduce the saved-run comparison and retrieval benchmark.
+python scripts/run_analysis.py --check
 ```
 
-Evaluate a JSON or JSONL prediction file with the repository's fail-closed evaluator:
+Retrieve evidence for a question from a FinQA report:
 
 ```bash
-ace-finqa evaluate \
-  --data-file data/finqa/test.json \
-  --predictions path/to/predictions.json
+ace-finqa retrieve --data-file data/finqa/test.json --index 0 --top-k 5 --pretty
 ```
 
-Run `ace-finqa --help` for supported schemas and options.
+Score the saved predictions or export inputs for a new inference run:
 
-## Experiment notebooks
+```bash
+ace-finqa prepare-prompts --data-file data/finqa/dev.json --context-mode retrieved --top-k 5 --output outputs/dev-prompts.json
+ace-finqa evaluate --data-file data/finqa/test.json --predictions results/predictions/ace_finqa.jsonl --pretty
+```
 
-The notebooks are output-free, divided into focused Markdown and code cells, and designed for a fresh Google Colab runtime:
+The [experiment guide](docs/reproducibility.md) connects these steps to local vLLM inference and explains the Colab notebooks. CPU analysis needs no model download or API key. `ace-finqa --help` lists all commands.
 
-1. [`01_qwen3_baseline.ipynb`](notebooks/01_qwen3_baseline.ipynb) — Qwen3-8B baseline inference.
-2. [`02_ace_finqa.ipynb`](notebooks/02_ace_finqa.ipynb) — ACE playbook construction and evaluation.
+## How it works
 
-GPU experiments require Linux/CUDA, Google Drive, model downloads, the packages in [`requirements/experiment.txt`](requirements/experiment.txt), and an `OPENAI_API_KEY` for ACE training. Final inference is API-free. Read [Reproducibility](docs/reproducibility.md) before running either notebook and write new outputs outside `results/`.
+```mermaid
+flowchart LR
+    Q[Question + evidence] --> G[Qwen3-8B Generator]
+    P[Reasoning playbook] --> G
+    G --> X[DSL execution]
+    X --> A[Answer + execution trace]
+    X --> R[Training-time Reflector]
+    R --> V[Static + behavioral verification]
+    V --> C[Deterministic Curator]
+    C --> P
+```
 
-## Documentation
+Training uses the FinQA training split to construct the playbook and development data to select checkpoints. The playbook is frozen for test inference. Programs make operands, operation order, intermediate values, and execution failures inspectable. [Read the method →](docs/methodology.md)
 
-- [Methodology](docs/methodology.md) — architecture and research mechanisms.
-- [Results](docs/results.md) — result tables, figures, and evaluation scope.
-- [Reproducibility](docs/reproducibility.md) — CPU checks and GPU rerun procedure.
-- [Data](data/README.md) — FinQA provenance, splits, and terms.
-- [Research card](docs/research-card.md) — intended use, risks, and limitations.
-- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) — project policies.
+## Repository map
 
-## Scope and limitations
+| Path | Contents |
+|---|---|
+| [`src/ace_finqa/`](src/ace_finqa/) | Data loading, prompts, BM25 retrieval, DSL execution, evaluation, paired comparison, CLI |
+| [`notebooks/`](notebooks/) | Baseline inference and ACE playbook training in Colab |
+| [`playbooks/`](playbooks/) | The frozen three-bullet playbook from the historical experiment |
+| [`data/`](data/) | FinQA train/dev/test snapshots and provenance |
+| [`results/predictions/`](results/predictions/) | Aligned baseline and ACE test programs |
+| [`results/analysis/`](results/analysis/) | Recomputed metrics, paired changes, retrieval measurements |
+| [`results/tables/`](results/tables/) | Original Chapter 4 table transcriptions |
+| [`docs/`](docs/) | Method, experiment guide, thesis and archived tables |
+| [`scripts/`](scripts/) | Inference, analysis, provenance checks and figure generation |
+| [`tests/`](tests/) | CPU tests for parsing, execution, evaluation, comparison and retrieval |
 
-- Results use oracle evidence and do not measure document retrieval.
-- The study covers one small-model family and one financial QA benchmark.
-- The main experiment is effectively single-seed; API-assisted training is not deterministic.
-- The 4-step and 5+-step subsets are small and do not support strong subgroup conclusions.
-- This is a research prototype, not financial advice or a production decision system.
+## Development
+
+```bash
+ruff check src tests scripts
+ruff format --check src tests scripts
+python -m unittest discover -s tests -v
+python scripts/check_consistency.py
+python scripts/run_analysis.py --check
+```
+
+See [Contributing](CONTRIBUTING.md) for the complete checks and experiment conventions.
 
 ## Citation and license
 
-Use [`CITATION.cff`](CITATION.cff) when citing this repository. The thesis is available at [`docs/thesis.pdf`](docs/thesis.pdf).
+Use [`CITATION.cff`](CITATION.cff) to cite this project. The [FinQA dataset](https://github.com/czyssrs/FinQA) and external materials retain their upstream attribution; see [data provenance](data/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-FinQA data originates from the [official FinQA repository](https://github.com/czyssrs/FinQA) and remains under its upstream MIT terms; see [`data/README.md`](data/README.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-
-Original ACE-FinQA code is released under the [MIT License](LICENSE). `docs/thesis.pdf` is the author's academic work and is not covered by that grant. Third-party materials remain under their respective licenses.
+Code is released under the [MIT License](LICENSE). The [thesis PDF](docs/thesis.pdf) is the author's academic work and is excluded from that code license.

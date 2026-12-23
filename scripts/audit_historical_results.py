@@ -89,24 +89,24 @@ def audit(root: Path) -> dict[str, Any]:
     _expect("baseline prediction count", len(baseline_rows), total)
     _expect("ACE prediction count", len(ace_rows), total)
 
-    reported = manifest["primary_result"]
+    reported = manifest["thesis_reported"]
     baseline = _rates(
         total=total,
         execution_correct=sum(row["ea_match"] == "True" for row in baseline_rows),
         program_correct=sum(row["pa_match"] == "True" for row in baseline_rows),
     )
-    _check_result("primary_result.baseline", baseline, reported["baseline"])
+    _check_result("thesis_reported.baseline", baseline, reported["baseline"])
 
     ace_program_correct = sum(bool(row["pa_pass"]) for row in ace_rows)
     reported_ace = reported["ace_finqa"]
-    _expect("primary_result.ace_finqa.total", total, reported_ace["total"])
+    _expect("thesis_reported.ace_finqa.total", total, reported_ace["total"])
     _expect(
-        "primary_result.ace_finqa.program_correct",
+        "thesis_reported.ace_finqa.program_correct",
         ace_program_correct,
         reported_ace["program_correct"],
     )
     _expect(
-        "primary_result.ace_finqa.program_accuracy_pct",
+        "thesis_reported.ace_finqa.program_accuracy_pct",
         round(100 * ace_program_correct / total, 2),
         reported_ace["program_accuracy_pct"],
     )

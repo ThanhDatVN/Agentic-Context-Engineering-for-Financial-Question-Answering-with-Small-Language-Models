@@ -1,52 +1,15 @@
 # Contributing
 
-Thank you for improving ACE-FinQA. Changes should keep the result record reproducible, make evaluation semantics explicit, keep the result tables faithful to the thesis, and separate GPU/API experiments from CPU validation.
+Install the development environment with `uv sync --locked --extra dev` or `python -m pip install -e ".[dev]"`. Run the validation commands in the [experiment guide](docs/reproducibility.md#validate-a-change) before opening a pull request.
 
-The original code is released under the [MIT License](LICENSE); `docs/thesis.pdf`
-is not covered by that grant. Contact the
-copyright holder for written authorization before preparing a contribution;
-authorized contributions may then follow the workflow below.
+## Code and notebooks
 
-## Development setup
+Reusable data, retrieval, execution and evaluation logic belongs under `src/ace_finqa/`. Keep the CPU package independent of CUDA, model downloads and API credentials. Add tests for changes to metric semantics, execution, data alignment or retrieval. Strip notebook outputs and widget state before committing.
 
-Use Python 3.10 or newer:
+## Experiments and results
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-```
+Save new runs under `outputs/`. Include raw predictions, dataset and prompt hashes, model revisions, decoding settings, seeds, package versions and the selected playbook. Name the context mode explicitly and freeze training/dev choices before test evaluation.
 
-Run the local quality gates before opening a pull request:
+Recompute new comparisons using the same evaluator for both methods. Report counts, gains, regressions and uncertainty alongside percentages. Keep thesis transcriptions labeled as source-document values. Update the report, manifest and generated analysis together when publishing a result.
 
-```bash
-ruff check src tests scripts
-ruff format --check src tests scripts
-python -m unittest discover -s tests -v
-python scripts/refactor_notebooks.py --check notebooks/01_qwen3_baseline.ipynb notebooks/02_ace_finqa.ipynb
-python scripts/prepare_notebooks.py --check notebooks/01_qwen3_baseline.ipynb notebooks/02_ace_finqa.ipynb
-python scripts/check_consistency.py
-python scripts/audit_historical_results.py  # requires full Git history
-python scripts/generate_result_figures.py --check
-ace-finqa verify-repo --data-dir data/finqa --results-dir results
-```
-
-## Research changes
-
-- Treat `results/` as the reviewed result record. Write new run artifacts to `outputs/` and replace published values only after explicit review of raw counts, metric semantics, and provenance.
-- Record the Git commit, configuration, seeds, dataset checksums, model revision, dependency versions, hardware, timestamps, and metric implementation for every new run.
-- Name the context mode explicitly (`oracle`, `full`, or `retrieved`). Results that use FinQA `gold_inds` must be described as oracle-context results.
-- Distinguish API-assisted training from API-free inference.
-- Do not compare metrics produced by different evaluators without a visible qualification.
-
-## Notebooks
-
-Notebooks are experiment interfaces, not the canonical implementation. Reusable logic belongs under `src/ace_finqa/`. Before committing a notebook, strip execution outputs and widget state:
-
-```bash
-python scripts/prepare_notebooks.py notebooks/01_qwen3_baseline.ipynb notebooks/02_ace_finqa.ipynb
-```
-
-## Data and secrets
-
-Do not commit API keys, `.env` files, model weights, checkpoints, private reports, or new third-party datasets without a license and provenance review. The bundled FinQA snapshot is governed by its upstream terms; see `data/README.md` and `THIRD_PARTY_NOTICES.md`.
+The project code is distributed under the [MIT License](LICENSE). Preserve upstream attribution for FinQA and other third-party material; see [third-party notices](THIRD_PARTY_NOTICES.md). The thesis PDF is excluded from the code license.

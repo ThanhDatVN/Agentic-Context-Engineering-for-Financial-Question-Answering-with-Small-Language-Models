@@ -1,6 +1,6 @@
 # Methodology
 
-## Research question
+## Task
 
 ACE-FinQA asks whether Agentic Context Engineering can improve a small language model on multi-step financial program synthesis without fine-tuning model weights. Each FinQA answer is represented as a flat executable program over arithmetic and table aggregation operations.
 
@@ -58,7 +58,7 @@ The cleaned rerun notebook sends candidate bullets through six static Quality Ga
 
 ### Cluster-aware memory
 
-Questions are assigned to hand-designed structural clusters. Retrieval separates stable Tier 1 bullets from dynamic Tier 2 bullets and combines semantic, lexical, value, and usage signals. Dev-set leave-one-out measurements estimate a bullet's contribution; an exponential moving average is stored as a causal-lift proxy.
+Questions are assigned to hand-designed structural clusters. Retrieval separates stable Tier 1 bullets from dynamic Tier 2 bullets and combines semantic, lexical, value, and usage signals. Dev-set leave-one-out measurements estimate a bullet's contribution; an exponential moving average tracks the observed dev-score difference. This is an empirical ablation signal, not a causal estimate from randomized trials.
 
 ### Selection and pruning
 
@@ -66,10 +66,18 @@ The experiment tracks multiple best snapshots (composite, EA-constrained, and PA
 
 ## Evaluation semantics
 
-The reported metrics and their raw counts are stored in `results/manifest.json` and `results/tables/`. Both cleaned notebooks use fail-closed FinQA execution, exact table-row lookup, percent-literal conversion, and answer comparison after rounding to five decimal places.
+Recomputed metrics and raw counts are stored in `results/analysis/` and `results/manifest.json`; `results/tables/` preserves thesis transcriptions. Both cleaned notebooks use fail-closed FinQA execution, exact table-row lookup, percent-literal conversion, and answer comparison after rounding to five decimal places.
 
 The CPU package provides the `strict-v1` fail-closed evaluator for development and regression testing. It converts percent literals to decimals, resolves FinQA table row labels, rejects invalid references, and returns structured errors for malformed programs. Its output must be labeled `strict-v1` and must not be represented as an official FinQA leaderboard result.
 
-## What is reusable
+## Evidence retrieval experiment
 
-The package extracts the stable, CPU-safe parts of the work: dataset validation, context construction, DSL parsing/execution, prediction evaluation, result classification, and repository checks. The ACE training state machine remains in the notebook, but it is now divided into named, bounded sections. Moving that GPU/API state machine into `src/` remains future work because doing so safely requires explicit state objects and integration tests.
+The reusable package implements report-local BM25 over pre-text sentences, post-text sentences, a table-header unit and table rows with column headers. It reads the question and source report only. Gold evidence IDs and precomputed retriever scores do not enter ranking. Fixed top-k values of 1, 3, 5 and 10 are evaluated against annotated evidence afterward.
+
+The `oracle`, `full` and `retrieved` prompt modes support a controlled context experiment. The `core-zero-shot-v1` exporter uses one common system/output template and an optional frozen playbook; it does not reproduce the historical FS-9 prompt. Train a playbook on train, select it on dev and freeze it before exporting test prompts.
+
+## Saved-run comparison
+
+Both saved test prediction sets are rescored with `strict-v1` and aligned by dataset index and ID. The analysis records improvements and regressions, recomputes all program-length buckets, estimates a paired percentile-bootstrap confidence interval with 10,000 question resamples, and applies a two-sided exact McNemar test to discordant correctness pairs. These tests condition on the saved runs.
+
+The [results report](../results/report.md) contains the recomputed measurements. The [thesis archive](thesis-results.md) preserves document-reported values and ablations with their original reporting protocol.

@@ -46,6 +46,7 @@ class Prediction:
     program: str | None
     raw_output: Any = None
     extracted: bool = False
+    sample_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -165,8 +166,12 @@ def normalize_predictions(
     predictions: list[Prediction] = []
     seen: set[int] = set()
     for position, record in enumerate(records):
+        sample_id = None
         if isinstance(record, Mapping):
             index = _mapping_index(record, position=position)
+            sample_id = record.get("sample_id", record.get("id"))
+            if sample_id is not None and not isinstance(sample_id, str):
+                raise EvaluationError(f"Prediction {position} sample_id must be text")
             direct = _first_nonempty(record, _PROGRAM_KEYS)
             raw = _first_nonempty(record, _RAW_KEYS)
             if direct is not None and not isinstance(direct, str):
@@ -198,7 +203,7 @@ def normalize_predictions(
         if index in seen:
             raise EvaluationError(f"Duplicate prediction index: {index}")
         seen.add(index)
-        predictions.append(Prediction(index, program, raw, extracted))
+        predictions.append(Prediction(index, program, raw, extracted, sample_id))
 
     if require_complete:
         missing = sorted(set(range(dataset_size)) - seen)
@@ -311,6 +316,8 @@ def evaluate_predictions(
 
     for prediction in predictions:
         sample = samples[prediction.index]
+        if prediction.sample_id is not None and prediction.sample_id != sample.get("id"):
+            raise EvaluationError(f"Prediction sample_id mismatch at index {prediction.index}")
         qa = sample["qa"]
         gold_program = qa.get("program")
         gold_answer = qa.get("exe_ans")

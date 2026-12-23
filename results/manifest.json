@@ -1,11 +1,12 @@
 {
-  "schema": "ace-finqa.thesis-results.v1",
-  "schema_version": 1,
-  "result_profile": "thesis-reported",
+  "schema": "ace-finqa.results.v2",
+  "schema_version": 2,
+  "result_profile": "strict-v1",
   "source": {
-    "document": "docs/thesis.pdf",
-    "chapter": 4,
-    "primary_table": "4.4"
+    "predictions": "results/predictions/",
+    "analysis": "results/analysis/paired_comparison.json",
+    "evaluator": "src/ace_finqa/evaluation.py",
+    "thesis_archive": "docs/thesis-results.md"
   },
   "task": {
     "dataset": "FinQA",
@@ -16,34 +17,33 @@
     "final_inference_api_free": true
   },
   "primary_result": {
-    "label": "FinQA test result reported in Thesis Table 4.4",
-    "metric_profile": "thesis-reported",
+    "label": "Saved FinQA test predictions recomputed with strict-v1",
+    "metric_profile": "strict-v1",
     "baseline": {
-      "name": "Qwen3-8B Eng-Prompt (FS-9)",
-      "execution_correct": 683,
-      "program_correct": 604,
+      "name": "Qwen3-8B FS-9",
+      "execution_correct": 724,
+      "program_correct": 642,
       "total": 1147,
-      "execution_accuracy_pct": 59.55,
-      "program_accuracy_pct": 52.66
+      "execution_accuracy_pct": 63.12,
+      "program_accuracy_pct": 55.97
     },
     "ace_finqa": {
-      "program_correct": 710,
+      "name": "ACE-FinQA",
+      "execution_correct": 777,
+      "program_correct": 687,
       "total": 1147,
-      "execution_accuracy_pct": 68.06,
-      "program_accuracy_pct": 61.9
+      "execution_accuracy_pct": 67.74,
+      "program_accuracy_pct": 59.9
     },
     "improvement_over_baseline": {
-      "additional_program_correct": 106,
-      "execution_accuracy_points": 8.51,
-      "program_accuracy_points": 9.24
-    },
-    "improvement_over_finqanet_points": {
-      "execution_accuracy": 6.82,
-      "program_accuracy": 3.04
+      "additional_execution_correct": 53,
+      "additional_program_correct": 45,
+      "execution_accuracy_points": 4.62075,
+      "program_accuracy_points": 3.923278
     }
   },
   "historical_evidence": {
-    "git_commit": "084446bce6b7b02ff29dc1db6df2f6d32a062974",
+    "git_commit": "528eed9dafdf5218670f894fb652b4169f0aceea",
     "dataset_sha256": "831dbfb2e785dbc227f895ce3f24046433467aec67b09db2bd6ac7692a8a30dc",
     "files": {
       "baseline_records": {
@@ -75,8 +75,14 @@
         "path_at_commit": "ace_thesis1.ipynb",
         "git_blob_sha1": "a57d59d4e544ab4568257e8c59e772bb82752447",
         "sha256": "8155a7372e9493af2aaba0d8a4084d9f726d442424a5e189d3d7efb7f89ed7f7"
+      },
+      "selected_playbook": {
+        "path_at_commit": "ACE_thesis/qwen3_8b/best_playbook_FULL_thesis.txt",
+        "git_blob_sha1": "a6eb3a438a6b443fd40fb9343e5dcb74fbe1f99a",
+        "sha256": "8a7d7f53bf368e3dbedd53d860a4da2afbcfe1843ec0d4e20f7a86c31c8a8e36"
       }
-    }
+    },
+    "original_git_commit": "084446bce6b7b02ff29dc1db6df2f6d32a062974"
   },
   "observed_historical_run_configuration": {
     "completed_epochs": 2,
@@ -121,8 +127,61 @@
     "thesis-4.7": "tables/table_4_7_ablation.csv"
   },
   "figures": {
+    "strict_test_comparison": "figures/paired_comparison.svg",
     "thesis_model_comparison": "figures/model_comparison.svg",
     "thesis_complexity_gain": "figures/complexity_gain.svg",
     "thesis_ablation_effects": "figures/ablation_effects.svg"
+  },
+  "thesis_reported": {
+    "label": "FinQA test result reported in Thesis Table 4.4",
+    "metric_profile": "thesis-reported",
+    "baseline": {
+      "name": "Qwen3-8B Eng-Prompt (FS-9)",
+      "execution_correct": 683,
+      "program_correct": 604,
+      "total": 1147,
+      "execution_accuracy_pct": 59.55,
+      "program_accuracy_pct": 52.66
+    },
+    "ace_finqa": {
+      "program_correct": 710,
+      "total": 1147,
+      "execution_accuracy_pct": 68.06,
+      "program_accuracy_pct": 61.9
+    },
+    "improvement_over_baseline": {
+      "additional_program_correct": 106,
+      "execution_accuracy_points": 8.51,
+      "program_accuracy_points": 9.24
+    },
+    "improvement_over_finqanet_points": {
+      "execution_accuracy": 6.82,
+      "program_accuracy": 3.04
+    }
+  },
+  "prediction_files": {
+    "qwen3_baseline": {
+      "path": "results/predictions/qwen3_baseline.jsonl",
+      "records": 1147,
+      "sha256": "446076aaafbfe12b135e19468c6e9dd9f12c2279d8e1d071080b1a46d3286787"
+    },
+    "ace_finqa": {
+      "path": "results/predictions/ace_finqa.jsonl",
+      "records": 1147,
+      "sha256": "8ff74948443de737de60ab5bb6ed880fefb759500c5ee783b03a4305555902ee"
+    }
+  },
+  "analysis_files": [
+    "analysis/paired_comparison.json",
+    "analysis/paired_changes.jsonl",
+    "analysis/test_metrics.csv",
+    "analysis/retrieval_benchmark.json"
+  ],
+  "playbook_files": {
+    "selected_historical": {
+      "path": "playbooks/finqa_qwen3_8b.txt",
+      "sha256": "8a7d7f53bf368e3dbedd53d860a4da2afbcfe1843ec0d4e20f7a86c31c8a8e36",
+      "bullets": 3
+    }
   }
 }

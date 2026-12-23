@@ -1,0 +1,91 @@
+{
+  "schema": "ace-finqa.retrieval-study.v1",
+  "splits": {
+    "dev": {
+      "schema": "ace-finqa.retrieval-benchmark.v1",
+      "method": "report-local BM25",
+      "k1": 1.2,
+      "b": 0.75,
+      "records": 883,
+      "mean_full_evidence_chars": 4226.09,
+      "by_top_k": {
+        "1": {
+          "macro_evidence_recall_pct": 43.08,
+          "any_evidence_hit_pct": 59.23,
+          "all_evidence_recovered_pct": 30.12,
+          "all_evidence_recovered_count": 266,
+          "mean_selected_chars": 150.25,
+          "evidence_char_reduction_pct": 96.44
+        },
+        "3": {
+          "macro_evidence_recall_pct": 70.92,
+          "any_evidence_hit_pct": 86.07,
+          "all_evidence_recovered_pct": 56.06,
+          "all_evidence_recovered_count": 495,
+          "mean_selected_chars": 455.4,
+          "evidence_char_reduction_pct": 89.22
+        },
+        "5": {
+          "macro_evidence_recall_pct": 82.36,
+          "any_evidence_hit_pct": 93.43,
+          "all_evidence_recovered_pct": 70.78,
+          "all_evidence_recovered_count": 625,
+          "mean_selected_chars": 755.69,
+          "evidence_char_reduction_pct": 82.12
+        },
+        "10": {
+          "macro_evidence_recall_pct": 92.5,
+          "any_evidence_hit_pct": 97.51,
+          "all_evidence_recovered_pct": 87.2,
+          "all_evidence_recovered_count": 770,
+          "mean_selected_chars": 1518.32,
+          "evidence_char_reduction_pct": 64.07
+        }
+      },
+      "dataset_sha256": "a847fb7e0d61a3125a1e2909852df6b89f1ee64d2c5ff1bf689e332214deee51"
+    },
+    "test": {
+      "schema": "ace-finqa.retrieval-benchmark.v1",
+      "method": "report-local BM25",
+      "k1": 1.2,
+      "b": 0.75,
+      "records": 1147,
+      "mean_full_evidence_chars": 4171.54,
+      "by_top_k": {
+        "1": {
+          "macro_evidence_recall_pct": 44.34,
+          "any_evidence_hit_pct": 59.02,
+          "all_evidence_recovered_pct": 32.0,
+          "all_evidence_recovered_count": 367,
+          "mean_selected_chars": 156.96,
+          "evidence_char_reduction_pct": 96.24
+        },
+        "3": {
+          "macro_evidence_recall_pct": 69.85,
+          "any_evidence_hit_pct": 84.92,
+          "all_evidence_recovered_pct": 55.45,
+          "all_evidence_recovered_count": 636,
+          "mean_selected_chars": 470.54,
+          "evidence_char_reduction_pct": 88.72
+        },
+        "5": {
+          "macro_evidence_recall_pct": 80.7,
+          "any_evidence_hit_pct": 91.8,
+          "all_evidence_recovered_pct": 69.4,
+          "all_evidence_recovered_count": 796,
+          "mean_selected_chars": 777.21,
+          "evidence_char_reduction_pct": 81.37
+        },
+        "10": {
+          "macro_evidence_recall_pct": 90.16,
+          "any_evidence_hit_pct": 96.86,
+          "all_evidence_recovered_pct": 82.82,
+          "all_evidence_recovered_count": 950,
+          "mean_selected_chars": 1546.05,
+          "evidence_char_reduction_pct": 62.94
+        }
+      },
+      "dataset_sha256": "831dbfb2e785dbc227f895ce3f24046433467aec67b09db2bd6ac7692a8a30dc"
+    }
+  }
+}

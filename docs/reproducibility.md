@@ -1,22 +1,8 @@
-# Reproducibility
+# Running and reproducing experiments
 
-## Reproducibility levels
+## Install the CPU package
 
-This repository separates three different goals:
-
-1. **CPU validation** checks data shape, the fail-closed DSL implementation, prediction schemas, notebook cleanliness, and consistency of the thesis result record.
-2. **Result inspection** validates raw-count arithmetic, source hashes, and the result tables against the thesis.
-3. **GPU experiment rerun** executes the Colab notebooks. Exact reproduction additionally requires immutable model revisions, a complete dependency lock, prompt/config hashes, and full environment metadata.
-
-## CPU validation
-
-CI installs the exact development environment from `uv.lock`. Reproduce that path locally with:
-
-```bash
-uv sync --locked --extra dev
-```
-
-Alternatively, create a conventional virtual environment:
+Use Python 3.10 or newer. The runtime package has no third-party dependencies.
 
 ```bash
 python -m venv .venv
@@ -25,7 +11,82 @@ python -m venv .venv
 python -m pip install -e ".[dev]"
 ```
 
-Then run the validation suite from the activated environment:
+For the exact development dependency versions used in CI, run `uv sync --locked --extra dev` instead. No model weights or API calls are used by CPU analysis.
+
+## Reproduce the published analysis
+
+```bash
+python scripts/run_analysis.py --check
+python scripts/generate_result_figures.py --check
+python scripts/check_consistency.py
+ace-finqa verify-repo --data-dir data/finqa --results-dir results
+```
+
+`run_analysis.py` reads the bundled dev/test data and saved test programs. It recomputes strict EA/PA, complexity buckets, paired gains and regressions, bootstrap intervals, exact McNemar tests, and report-local BM25 retrieval metrics. Omit `--check` to regenerate the analysis files. It runs from a shallow clone or source archive.
+
+To verify the connection to original run artifacts, use a full clone and run:
+
+```bash
+git fetch --unshallow  # only for a shallow clone
+python scripts/export_historical_predictions.py --check
+python scripts/audit_historical_results.py
+```
+
+Export validation checks original blob hashes, dataset indices, source questions and gold programs. The retained historical metadata and the current notebook defaults are both recorded in [`results/manifest.json`](../results/manifest.json).
+
+## Evaluate your own predictions
+
+JSON, JSONL and CSV prediction files are accepted. Use an explicit dataset index and sample ID:
+
+```json
+{"index": 0, "sample_id": "ETR/2016/page_23.pdf-2", "program": "subtract(5829, 5735)"}
+```
+
+`program`, `pred_prog` and `predicted_program` provide a program directly. `output`, `pred_text` and `response` provide raw generated text for extraction. Missing programs count as incorrect. Duplicate indices, out-of-range indices, mismatched sample IDs and incomplete coverage are rejected. For deliberate partial analysis, `evaluate --allow-partial` reports coverage explicitly.
+
+```bash
+ace-finqa evaluate --data-file data/finqa/test.json --predictions outputs/predictions.jsonl --include-details --output outputs/evaluation.json --pretty
+ace-finqa compare --data-file data/finqa/test.json --baseline results/predictions/qwen3_baseline.jsonl --candidate outputs/predictions.jsonl --output outputs/comparison.json --pretty
+```
+
+Paired comparison requires complete predictions for the same questions. Both methods are rescored with `strict-v1`; stored EA/PA flags are ignored.
+
+## Run inference with report-local retrieval
+
+The exported prompt format supports three context modes: `oracle` uses annotated evidence, `full` includes the supplied report excerpt, and `retrieved` uses BM25 top-k evidence. These modes share the `core-zero-shot-v1` prompt, which is a new inference protocol distinct from the notebooks' FS-9 protocol.
+
+```bash
+ace-finqa retrieve --data-file data/finqa/dev.json --index 0 --top-k 5 --pretty
+ace-finqa benchmark-retrieval --data-file data/finqa/dev.json --output outputs/dev-retrieval.json --pretty
+ace-finqa prepare-prompts --data-file data/finqa/dev.json --context-mode retrieved --top-k 5 --output outputs/dev-prompts.json
+```
+
+For a frozen playbook experiment, add `--playbook playbooks/finqa_qwen3_8b.txt` to `prepare-prompts`, or supply a newly trained playbook. Train and select a new playbook before test evaluation. The exported file records its SHA-256, the dataset hash and the context mode. It contains chat messages and sample identities, with no target answers or programs in the model input.
+
+On Linux/CUDA with vLLM installed, generate predictions using an immutable model revision:
+
+```bash
+python scripts/generate_predictions.py --prompts outputs/dev-prompts.json --model Qwen/Qwen3-8B --revision MODEL_COMMIT_SHA --output outputs/dev-predictions.jsonl
+ace-finqa evaluate --data-file data/finqa/dev.json --predictions outputs/dev-predictions.jsonl --output outputs/dev-evaluation.json --pretty
+```
+
+Replace `MODEL_COMMIT_SHA` with the 40-character commit from the model repository's revision history. The runner pins model and tokenizer revisions, disables Qwen3 thinking, uses temperature 0 and seed 42, rejects prompts exceeding the configured context length, and refuses to overwrite existing output. A companion `.meta.json` records hashes, settings, timestamps, code revision and length-stopped outputs. See the [Qwen3 model card](https://huggingface.co/Qwen/Qwen3-8B) and [vLLM offline interface](https://docs.vllm.ai/en/stable/api/vllm/entrypoints/llm/).
+
+Use the same model revision, precision, prompt, seed and decoding settings when comparing no-playbook and frozen-playbook conditions. Select k and checkpoints on dev, then evaluate the frozen configuration on test. Context length, latency and answer accuracy must be measured from that run; the CPU retrieval benchmark does not establish them.
+
+## Train the ACE playbook in Colab
+
+The notebooks use Linux/CUDA, Google Drive, external model downloads and the bootstrap cells documented in [`requirements/experiment.txt`](../requirements/experiment.txt). ACE training reads `OPENAI_API_KEY` from Colab Secrets. The package does not automatically load `.env`; [`.env.example`](../.env.example) lists the available environment variables.
+
+1. Open [`01_qwen3_baseline.ipynb`](../notebooks/01_qwen3_baseline.ipynb) in a fresh runtime for baseline inference.
+2. Set `ACE_FINQA_DRIVE_BASE`, `ACE_FINQA_DATA_DIR`, `ACE_FINQA_OUTPUT_DIR` and `ACE_FINQA_EVAL_SPLIT` before configuration.
+3. Open [`02_ace_finqa.ipynb`](../notebooks/02_ace_finqa.ipynb) in another fresh runtime for playbook training.
+4. Use a new run name and output directory; run cells in order. Resume only an interrupted run using its own checkpoint.
+5. Preserve predictions, selected playbook, package versions, model revisions, seeds, prompts and run metadata. Score final outputs with the CLI.
+
+The current defaults use Qwen3-8B in 4-bit NF4, a 4,096-token context, FS-9 prompting, GPT-4o mini reflection, one pass over a target of 600 training examples, and three verification rounds requiring EA and PA. The retained ACE run used BF16, 8,192 tokens, GPT-4o, a realized 594-example subset, two completed epochs and up to five verification rounds with `verify_require_pa=false`. Current notebooks therefore define a new run configuration.
+
+## Validate a change
 
 ```bash
 ruff check src tests scripts
@@ -34,71 +95,9 @@ python -m unittest discover -s tests -v
 python scripts/refactor_notebooks.py --check notebooks/01_qwen3_baseline.ipynb notebooks/02_ace_finqa.ipynb
 python scripts/prepare_notebooks.py --check notebooks/01_qwen3_baseline.ipynb notebooks/02_ace_finqa.ipynb
 python scripts/check_consistency.py
-python scripts/audit_historical_results.py  # requires full Git history
+python scripts/export_historical_predictions.py --check
+python scripts/audit_historical_results.py
+python scripts/run_analysis.py --check
 python scripts/generate_result_figures.py --check
 ace-finqa verify-repo --data-dir data/finqa --results-dir results
 ```
-
-This path is network-free after installation and requires neither a GPU nor an API key.
-
-## Colab/GPU prerequisites
-
-- Linux CUDA runtime and an NVIDIA GPU with enough memory for Qwen3-8B and vLLM;
-- Google Colab/Drive for the current notebook path and checkpoint workflow;
-- FinQA `train.json`, `dev.json`, and `test.json` under the configured data directory;
-- network access for Python packages and model weights;
-- an OpenAI API key in Colab Secrets for ACE training;
-- the GPU dependency set in [`requirements/experiment.txt`](../requirements/experiment.txt).
-
-The notebooks currently pin some high-risk compatibility packages but are not a complete lockfile. Review their installation cells before running. A T4/unknown GPU path may still require smaller batch, sequence, and model-loading settings.
-
-The cleaned rerun profile uses seed 42, Qwen3-8B in 4-bit NF4, a 4,096-token context, nine prompt examples, generator temperature 0, GPT-4o mini reflection at temperature 0 with JSON output, one pass over a target of 600 stratified training examples, a fixed 100-example mini-dev set, and at most three Verify-Iterate rounds. Verification requires both EA and PA. The evaluator fails closed and compares FinQA answers after rounding to five decimal places. Training starts from an empty playbook with no warm start or manual editing.
-
-This is not the exact observed historical run. Retained metadata records 2 completed epochs, a realized 594-example subset, 780 completed steps, GPT-4o reflection, at most 5 verification rounds, `verify_require_pa=false`, and an 8,192-token context; historical notebook output records BF16 loading. Both profiles are recorded in [`results/manifest.json`](../results/manifest.json); consult it before attempting a reproduction.
-
-[`.env.example`](../.env.example) is a variable inventory only; the project
-does not auto-load `.env`. Export values into the process environment or use
-Colab Secrets before running a notebook.
-
-## Baseline notebook
-
-1. Open [`01_qwen3_baseline.ipynb`](../notebooks/01_qwen3_baseline.ipynb) in a fresh Colab runtime.
-2. Set `ACE_FINQA_DRIVE_BASE`, `ACE_FINQA_DATA_DIR`, `ACE_FINQA_OUTPUT_DIR`, and optionally `ACE_FINQA_EVAL_SPLIT` before the configuration cell if the defaults do not match your Drive.
-3. Run all cells in order.
-4. Write output to a new run directory under `outputs/` or external storage. Never overwrite `results/`.
-5. Evaluate saved predictions with the repository CLI and the same thesis evaluation protocol before proposing a new publication record.
-
-The baseline notebook separates train/dev/test paths and uses the thesis FS-9 prompt. Its inline metrics are run diagnostics; the published results under `results/` remain unchanged unless a new result is deliberately reviewed and published with raw counts and an explicit metric profile.
-
-## ACE notebook
-
-1. Open [`02_ace_finqa.ipynb`](../notebooks/02_ace_finqa.ipynb) in a fresh runtime.
-2. Put `OPENAI_API_KEY` in Colab Secrets; do not paste it into a cell.
-3. Review the configuration section. Effective values are consolidated there; there are no later override cells.
-4. Use a new `RUN_NAME` and an empty output directory.
-5. Run cells once, from top to bottom. Rerunning stateful training cells can mutate the in-memory playbook.
-6. Preserve every run with a new manifest. Do not merge its chunks with an older run.
-
-The ACE notebook defaults to an empty playbook and refuses ambiguous reuse of an existing run directory. Resume is an explicit recovery feature for interrupted runs and must not be used to warm-start a new experiment. A run from the cleaned notebook is a new rerun, not a continuation of or exact substitute for the historical run.
-
-## Required manifest for a new result
-
-Record at least:
-
-- Git commit and dirty-worktree state;
-- UTC start/end time and run identifier;
-- all configuration values and a config hash;
-- Python and dependency freeze;
-- OS, GPU, driver, CUDA, CPU, RAM, and storage;
-- dataset source, split counts, and SHA-256 checksums;
-- model repository and immutable revision;
-- API model/version, call count, token count, and cost where applicable;
-- all random seeds and deterministic settings;
-- prompt, cluster catalog, and initial/final playbook hashes;
-- context mode (`oracle`, `full`, or `retrieved`);
-- evaluator name/version and tolerance;
-- raw counts as well as rates.
-
-## Experiment environment
-
-The notebooks target Python on Google Colab with PyTorch, vLLM, Transformers, Unsloth, sentence-transformers, and the OpenAI client. Treat the dependency list as an experiment bootstrap rather than a bit-for-bit lock. A publication rerun must record immutable model and package revisions, hardware, prompts, data hashes, seeds, and evaluator settings in its manifest.

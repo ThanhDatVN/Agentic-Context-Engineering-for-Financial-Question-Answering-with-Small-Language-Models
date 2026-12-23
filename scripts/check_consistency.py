@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -166,91 +168,69 @@ def _read_csv_rows(path: Path) -> list[tuple[str, ...]]:
 
 
 def _check_manifest(root: Path, issues: list[str]) -> None:
-    manifest = _load_json(root / "results" / "manifest.json")
-    _expect(issues, "manifest schema", manifest.get("schema"), "ace-finqa.thesis-results.v1")
-    _expect(issues, "manifest schema version", manifest.get("schema_version"), 1)
-    _expect(issues, "result profile", manifest.get("result_profile"), "thesis-reported")
-    _expect(issues, "test records", manifest.get("task", {}).get("records"), 1147)
-
-    observed = manifest.get("primary_result", {})
-    for group, expected in EXPECTED_PRIMARY.items():
-        recorded = observed.get(group, {})
-        for field, value in expected.items():
-            _expect(issues, f"primary_result.{group}.{field}", recorded.get(field), value)
-
-    baseline = observed.get("baseline", {})
-    ace = observed.get("ace_finqa", {})
-    for label, result in (("baseline", baseline), ("ace_finqa", ace)):
-        total = result.get("total")
-        if isinstance(total, int) and total:
-            for count_field, rate_field in (
-                ("execution_correct", "execution_accuracy_pct"),
-                ("program_correct", "program_accuracy_pct"),
-            ):
-                count = result.get(count_field)
-                if isinstance(count, int):
-                    _expect(
-                        issues,
-                        f"primary_result.{label}.{rate_field} arithmetic",
-                        result.get(rate_field),
-                        round(100 * count / total, 2),
-                    )
-
-    improvement = observed.get("improvement_over_baseline", {})
-    if isinstance(baseline.get("program_correct"), int) and isinstance(
-        ace.get("program_correct"), int
-    ):
-        _expect(
-            issues,
-            "primary_result additional_program_correct arithmetic",
-            improvement.get("additional_program_correct"),
-            ace["program_correct"] - baseline["program_correct"],
-        )
-    for points_field, rate_field in (
-        ("execution_accuracy_points", "execution_accuracy_pct"),
-        ("program_accuracy_points", "program_accuracy_pct"),
-    ):
-        if isinstance(baseline.get(rate_field), float) and isinstance(ace.get(rate_field), float):
+    manifest = _load_json(root / "results/manifest.json")
+    _expect(issues, "manifest schema", manifest.get("schema"), "ace-finqa.results.v2")
+    _expect(issues, "metric profile", manifest.get("result_profile"), "strict-v1")
+    _expect(issues, "records", manifest.get("task", {}).get("records"), 1147)
+    comparison = _load_json(root / "results/analysis/paired_comparison.json")
+    primary = manifest["primary_result"]
+    for name, key in (("baseline", "baseline"), ("ace_finqa", "candidate")):
+        counts = comparison[key]["counts"]
+        result = primary[name]
+        _expect(issues, f"{name} total", result["total"], counts["total"])
+        for metric in ("execution", "program"):
+            count_key = f"{metric}_correct"
+            _expect(issues, f"{name} {count_key}", result[count_key], counts[count_key])
             _expect(
                 issues,
-                f"primary_result {points_field} arithmetic",
-                improvement.get(points_field),
-                round(ace[rate_field] - baseline[rate_field], 2),
+                f"{name} {metric} rate",
+                result[f"{metric}_accuracy_pct"],
+                round(100 * counts[count_key] / counts["total"], 2),
             )
-
-    source = manifest.get("source", {})
-    _expect(issues, "source document", source.get("document"), "docs/thesis.pdf")
-    _expect(issues, "primary table", source.get("primary_table"), "4.4")
-
-    for section, expected_config in (
+    for metric in ("execution", "program"):
+        observed = primary["improvement_over_baseline"]
+        paired = comparison["paired"][f"{metric}_accuracy"]
+        _expect(
+            issues, f"{metric} gain", observed[f"{metric}_accuracy_points"], paired["delta_points"]
+        )
+        _expect(
+            issues,
+            f"{metric} count gain",
+            observed[f"additional_{metric}_correct"],
+            paired["improved"] - paired["regressed"],
+        )
+    for label, details in {**manifest["prediction_files"], **manifest["playbook_files"]}.items():
+        path = root / details["path"]
+        _expect(
+            issues,
+            f"{label} SHA-256",
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+            details["sha256"],
+        )
+        if "records" in details:
+            _expect(
+                issues,
+                f"{label} records",
+                len(path.read_text(encoding="utf-8").splitlines()),
+                details["records"],
+            )
+    for group, expected in EXPECTED_PRIMARY.items():
+        recorded = manifest["thesis_reported"].get(group, {})
+        for field, value in expected.items():
+            _expect(issues, f"thesis_reported.{group}.{field}", recorded.get(field), value)
+    for section, expected in (
         ("observed_historical_run_configuration", EXPECTED_HISTORICAL_CONFIG),
         ("current_rerun_profile", EXPECTED_CURRENT_RERUN_CONFIG),
     ):
-        config = manifest.get(section, {})
-        for field, expected in expected_config.items():
-            _expect(issues, f"{section}.{field}", config.get(field), expected)
-
-    evidence = manifest.get("historical_evidence", {})
-    _expect(
-        issues,
-        "historical evidence commit",
-        evidence.get("git_commit"),
-        "084446bce6b7b02ff29dc1db6df2f6d32a062974",
-    )
-    evidence_files = evidence.get("files", {})
-    _expect(issues, "historical evidence file count", len(evidence_files), 6)
-    for label, details in evidence_files.items():
-        if len(str(details.get("git_blob_sha1", ""))) != 40:
-            issues.append(f"historical evidence {label}: invalid Git blob SHA-1")
-        if len(str(details.get("sha256", ""))) != 64:
-            issues.append(f"historical evidence {label}: invalid SHA-256")
-
-    for table_id, relative in manifest.get("tables", {}).items():
+        for field, value in expected.items():
+            _expect(issues, f"{section}.{field}", manifest[section].get(field), value)
+    for section in ("tables", "figures"):
+        for label, relative in manifest[section].items():
+            if not (root / "results" / relative).is_file():
+                issues.append(f"{section}.{label}: missing {relative}")
+    for relative in manifest["analysis_files"]:
         if not (root / "results" / relative).is_file():
-            issues.append(f"manifest table {table_id}: missing {relative}")
-    for figure_id, relative in manifest.get("figures", {}).items():
-        if not (root / "results" / relative).is_file():
-            issues.append(f"manifest figure {figure_id}: missing {relative}")
+            issues.append(f"Missing analysis: {relative}")
 
 
 def _check_tables(root: Path, issues: list[str]) -> None:
@@ -339,43 +319,26 @@ def _check_notebooks(root: Path, issues: list[str]) -> None:
 
 
 def _check_public_documents(root: Path, issues: list[str]) -> None:
-    expected_fragments = {
-        "README.md": (
-            "68.06%",
-            "61.90%",
-            "8.51 EA points",
-            "results/report.md",
-        ),
-        "docs/results.md": (
-            "68.06%",
-            "61.90%",
-            "## Main comparison",
-            "## Ablation study",
-            "../results/figures/ablation_effects.svg",
-        ),
-        "results/report.md": (
-            "68.06% EA / 61.90% PA",
-            "## Model comparison",
-            "## Ablation study",
-            "figures/complexity_gain.svg",
-        ),
-        "results/README.md": (
-            "68.06% execution accuracy",
-            "61.90% program accuracy",
-        ),
-    }
-    for relative, fragments in expected_fragments.items():
+    for relative in ("README.md", "results/report.md", "results/README.md"):
         text = (root / relative).read_text(encoding="utf-8")
-        for fragment in fragments:
-            if fragment not in text:
-                issues.append(f"{relative}: missing required disclosure {fragment!r}")
-        if relative in {"docs/results.md", "results/report.md"}:
-            table_start = text.find("FinQANet (RoBERTa-large)")
-            table_start = text.rfind("Qwen3-8B", 0, table_start) if table_start >= 0 else -1
-            comparison = text[table_start:] if table_start >= 0 else ""
-            positions = [comparison.find(method) for method in METHOD_ORDER]
-            if any(position < 0 for position in positions) or positions != sorted(positions):
-                issues.append(f"{relative}: model comparison is missing or out of thesis order")
+        for value in ("67.74%", "59.90%", "63.12%", "55.97%"):
+            if value not in text:
+                issues.append(f"{relative}: missing primary result {value}")
+    documents = [
+        *root.glob("*.md"),
+        *(root / "docs").glob("*.md"),
+        *(root / "results").rglob("*.md"),
+        root / "data/README.md",
+        root / "notebooks/README.md",
+    ]
+    for path in documents:
+        text = path.read_text(encoding="utf-8")
+        for target in re.findall(r"\]\(([^)]+)\)", text):
+            target = target.split("#", 1)[0]
+            if not target or "://" in target or target.startswith("mailto:"):
+                continue
+            if not (path.parent / target).exists():
+                issues.append(f"{path.relative_to(root)}: broken local link {target}")
 
 
 def check_repository(root: Path) -> list[str]:
@@ -397,7 +360,9 @@ def main() -> int:
         for issue in issues:
             print(f"  - {issue}")
         return 1
-    print("Reported metrics, provenance, result tables, and notebooks are consistent.")
+    print(
+        "Primary metrics, source hashes, thesis tables, local links and notebooks are consistent."
+    )
     return 0
 
 

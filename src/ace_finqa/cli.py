@@ -11,8 +11,11 @@ from typing import Any
 
 from . import __version__
 from .artifacts import verify_repository
-from .data import DatasetError, summarize_data_dir
+from .comparison import compare_reports
+from .data import DatasetError, load_split, sha256_file, summarize_data_dir
 from .evaluation import EvaluationError, evaluate_files
+from .prompting import DEFAULT_SYSTEM_PROMPT, ContextMode, PromptSpec, build_messages
+from .retrieval import benchmark_retrieval, retrieve
 
 
 def _add_pretty_option(parser: argparse.ArgumentParser) -> None:
@@ -90,6 +93,38 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the JSON report atomically to this path as well as stdout.",
     )
     _add_pretty_option(evaluate)
+
+    compare = commands.add_parser("compare", help="Paired strict-v1 comparison and uncertainty.")
+    compare.add_argument("--data-file", required=True)
+    compare.add_argument("--baseline", required=True)
+    compare.add_argument("--candidate", required=True)
+    compare.add_argument("--resamples", type=int, default=10000)
+    compare.add_argument("--seed", type=int, default=42)
+    compare.add_argument("--output")
+    _add_pretty_option(compare)
+
+    retrieval = commands.add_parser(
+        "retrieve", help="Retrieve report evidence without gold labels."
+    )
+    retrieval.add_argument("--data-file", required=True)
+    retrieval.add_argument("--index", type=int, default=0)
+    retrieval.add_argument("--question", help="Override the question for this report.")
+    retrieval.add_argument("--top-k", type=int, default=5)
+    _add_pretty_option(retrieval)
+
+    benchmark = commands.add_parser("benchmark-retrieval", help="Measure evidence recall at k.")
+    benchmark.add_argument("--data-file", required=True)
+    benchmark.add_argument("--top-k", type=int, nargs="+", default=[1, 3, 5, 10])
+    benchmark.add_argument("--output")
+    _add_pretty_option(benchmark)
+
+    prompts = commands.add_parser("prepare-prompts", help="Export chat messages for inference.")
+    prompts.add_argument("--data-file", required=True)
+    prompts.add_argument("--context-mode", choices=[m.value for m in ContextMode], required=True)
+    prompts.add_argument("--top-k", type=int, default=5)
+    prompts.add_argument("--playbook", help="Optional frozen playbook text file.")
+    prompts.add_argument("--output", required=True)
+    _add_pretty_option(prompts)
 
     verify = commands.add_parser(
         "verify-repo",
@@ -182,6 +217,52 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         )
         payload = report.to_dict(include_details=args.include_details)
         return payload, 0
+    if args.command == "compare":
+        return compare_reports(
+            evaluate_files(args.data_file, args.baseline),
+            evaluate_files(args.data_file, args.candidate),
+            resamples=args.resamples,
+            seed=args.seed,
+        ), 0
+    if args.command == "retrieve":
+        samples = load_split(args.data_file)
+        if not 0 <= args.index < len(samples):
+            raise EvaluationError("Report index is outside the dataset")
+        sample = samples[args.index]
+        question = args.question if args.question is not None else sample["qa"]["question"]
+        return {
+            "schema": "ace-finqa.retrieved-evidence.v1",
+            "sample_id": sample.get("id"),
+            "question": question,
+            "context_mode": "retrieved",
+            "evidence": [unit.to_dict() for unit in retrieve(sample, question, top_k=args.top_k)],
+        }, 0
+    if args.command == "benchmark-retrieval":
+        payload = benchmark_retrieval(load_split(args.data_file), top_ks=args.top_k)
+        payload["dataset_sha256"] = sha256_file(args.data_file)
+        return payload, 0
+    if args.command == "prepare-prompts":
+        samples = load_split(args.data_file)
+        playbook = Path(args.playbook).read_text(encoding="utf-8") if args.playbook else None
+        spec = PromptSpec(
+            DEFAULT_SYSTEM_PROMPT, context_mode=ContextMode(args.context_mode), top_k=args.top_k
+        )
+        return {
+            "schema": "ace-finqa.prompts.v1",
+            "context_mode": args.context_mode,
+            "top_k": args.top_k if args.context_mode == "retrieved" else None,
+            "dataset_sha256": sha256_file(args.data_file),
+            "playbook_sha256": sha256_file(args.playbook) if args.playbook else None,
+            "prompt_profile": "core-zero-shot-v1",
+            "records": [
+                {
+                    "index": index,
+                    "sample_id": sample.get("id"),
+                    "messages": build_messages(sample, spec, playbook=playbook),
+                }
+                for index, sample in enumerate(samples)
+            ],
+        }, 0
     raise EvaluationError(f"Unknown command: {args.command}")
 
 

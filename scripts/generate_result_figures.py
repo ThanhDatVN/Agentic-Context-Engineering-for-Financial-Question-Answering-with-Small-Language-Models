@@ -1,10 +1,11 @@
-"""Generate deterministic SVG figures from thesis-reported result tables."""
+"""Generate SVG figures from recomputed analysis and archived thesis tables."""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import html
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,10 +268,92 @@ def _ablation() -> str:
 
 def generated_figures() -> dict[str, str]:
     return {
+        "paired_comparison.svg": _paired_comparison(),
         "model_comparison.svg": _model_comparison(),
         "complexity_gain.svg": _complexity_gain(),
         "ablation_effects.svg": _ablation(),
     }
+
+
+def _paired_comparison() -> str:
+    import io
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    report = json.loads(
+        (ROOT / "results/analysis/paired_comparison.json").read_text(encoding="utf-8")
+    )
+    with plt.rc_context(
+        {
+            "svg.fonttype": "none",
+            "svg.hashsalt": "ace-finqa-paired-v1",
+            "font.family": "DejaVu Sans",
+            "font.size": 11,
+        }
+    ):
+        figure, axis = plt.subplots(figsize=(11.2, 4.3))
+        figure.subplots_adjust(left=0.20, right=0.94, top=0.73, bottom=0.24)
+        axis.set_axisbelow(True)
+        axis.xaxis.grid(True, color=GRID, linewidth=0.7)
+        for spine in axis.spines.values():
+            spine.set_visible(False)
+        for index, (key, _label) in enumerate(
+            (("baseline", "Qwen3-8B FS-9"), ("candidate", "ACE-FinQA"))
+        ):
+            counts = report[key]["counts"]
+            for offset, metric, color, legend in (
+                (-0.16, "execution", BLUE, "Execution accuracy"),
+                (0.16, "program", PURPLE, "Program accuracy"),
+            ):
+                value = 100 * counts[f"{metric}_correct"] / counts["total"]
+                axis.barh(
+                    index + offset,
+                    value,
+                    height=0.25,
+                    color=color,
+                    label=legend if index == 0 else None,
+                )
+                axis.text(value + 1.0, index + offset, f"{value:.2f}%", va="center", color=INK)
+        axis.set_yticks([0, 1], ["Qwen3-8B FS-9", "ACE-FinQA"])
+        axis.tick_params(axis="both", length=0, pad=9, colors=INK)
+        axis.set_xlim(0, 100)
+        axis.set_xticks(range(0, 101, 20), [f"{x}%" for x in range(0, 101, 20)])
+        axis.invert_yaxis()
+        figure.text(
+            0.06,
+            0.91,
+            "Financial reasoning with an adaptive playbook",
+            fontsize=17,
+            weight="bold",
+            color=INK,
+        )
+        figure.text(
+            0.06,
+            0.85,
+            "FinQA test | 1,147 questions | annotated evidence | strict-v1",
+            fontsize=11,
+            color=MUTED,
+        )
+        axis.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncols=2, frameon=False)
+        ea = report["paired"]["execution_accuracy"]
+        pa = report["paired"]["program_accuracy"]
+        lo, hi = ea["bootstrap_95_ci_points"]
+        figure.text(
+            0.06,
+            0.08,
+            f"EA gain +{ea['delta_points']:.2f} pp "
+            f"(95% paired CI +{lo:.2f} to +{hi:.2f}) | "
+            f"PA gain +{pa['delta_points']:.2f} pp",
+            fontsize=11,
+            color=MUTED,
+        )
+        output = io.StringIO()
+        figure.savefig(output, format="svg", metadata={"Date": None, "Creator": "ACE-FinQA"})
+        plt.close(figure)
+    return "\n".join(line.rstrip() for line in output.getvalue().splitlines()) + "\n"
 
 
 def main() -> int:
@@ -297,7 +380,7 @@ def main() -> int:
     FIGURE_DIR.mkdir(parents=True, exist_ok=True)
     for name, content in expected.items():
         (FIGURE_DIR / name).write_text(content, encoding="utf-8", newline="\n")
-    print(f"Generated {len(expected)} thesis figures in {FIGURE_DIR.relative_to(ROOT)}.")
+    print(f"Generated {len(expected)} result figures in {FIGURE_DIR.relative_to(ROOT)}.")
     return 0
 
 

@@ -133,11 +133,21 @@ def metric_provenance(payload: Any) -> MetricProvenance:
 
     if not _contains_metric_keys(payload):
         return MetricProvenance.NOT_METRIC
+    if isinstance(payload, list):
+        profiles = {metric_provenance(row) for row in payload if _contains_metric_keys(row)}
+        if profiles == {MetricProvenance.STRICT_V1}:
+            return MetricProvenance.STRICT_V1
+        return MetricProvenance.LEGACY_NOTEBOOK
     profile = payload.get("metric_profile") if isinstance(payload, Mapping) else None
     if profile is None and isinstance(payload, Mapping):
         profile = payload.get("result_profile")
     schema = payload.get("schema") if isinstance(payload, Mapping) else None
-    strict_schemas = ("ace-finqa.evaluation.", "ace-finqa.results.")
+    strict_schemas = (
+        "ace-finqa.evaluation.",
+        "ace-finqa.results.",
+        "ace-finqa.paired-comparison.",
+        "ace-finqa.paired-change.",
+    )
     if profile == MetricProvenance.STRICT_V1.value and str(schema).startswith(strict_schemas):
         return MetricProvenance.STRICT_V1
     if (

@@ -41,3 +41,13 @@ repos:
         entry: python scripts/generate_result_figures.py --check
         language: system
         pass_filenames: false
+      - id: analysis-reproducibility
+        name: Paired analysis and retrieval benchmark are reproducible
+        entry: python scripts/run_analysis.py --check
+        language: system
+        pass_filenames: false
+      - id: prediction-provenance
+        name: Prediction programs match original run artifacts
+        entry: python scripts/export_historical_predictions.py --check
+        language: system
+        pass_filenames: false

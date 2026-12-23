@@ -1,6 +1,8 @@
 # Result figures
 
-These SVG charts are generated from the Chapter 4 CSV tables in [`../tables/`](../tables/) and contain no independently entered values. Regenerate them with `python scripts/generate_result_figures.py`.
+The primary comparison is [`paired_comparison.svg`](paired_comparison.svg), rendered with Matplotlib from [`../analysis/paired_comparison.json`](../analysis/paired_comparison.json).
+
+The three archived charts below are generated from the Chapter 4 CSV tables in [`../tables/`](../tables/). Their captions identify the thesis reporting protocol.
 
 - [`model_comparison.svg`](model_comparison.svg) — Table 4.4 in thesis order;
 - [`complexity_gain.svg`](complexity_gain.svg) — Table 4.5 on the FinQA dev split;
