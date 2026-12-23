@@ -15,6 +15,14 @@ from ace_finqa.artifacts import (
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_published_record_is_recognized_without_claiming_a_common_evaluator(self):
+        payload = {
+            "schema": "ace-finqa.results.v3",
+            "result_profile": "published-v1",
+            "primary_result": {"baseline": {"execution_accuracy_pct": 59.55}},
+        }
+        self.assertIs(metric_provenance(payload), MetricProvenance.PUBLISHED)
+
     def test_mixed_protocol_manifest_is_not_labeled_strict(self):
         payload = {
             "schema": "ace-finqa.results.v2",

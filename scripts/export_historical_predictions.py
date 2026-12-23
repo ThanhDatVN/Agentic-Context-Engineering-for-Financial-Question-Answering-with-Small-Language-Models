@@ -57,18 +57,35 @@ def export(root: Path, *, check: bool = False) -> None:
             if row.get("gold_prog") != samples[index]["qa"]["program"]:
                 raise ValueError(f"Source gold program mismatch in {label} at {index}")
         predictions = normalize_predictions(rows, dataset_size=len(samples))
+        source_rows = {int(row["idx"]): row for row in rows}
+        exported = []
+        for prediction in predictions:
+            record = {
+                "schema": "ace-finqa.published-prediction.v1",
+                "metric_profile": "published-v1",
+                "index": prediction.index,
+                "sample_id": samples[prediction.index]["id"],
+                "program": prediction.program,
+            }
+            if label == "baseline_records":
+                original = source_rows[prediction.index]
+                for field in ("ea_match", "pa_match"):
+                    if original[field] not in {"True", "False"}:
+                        raise ValueError(f"Invalid original baseline flag: {field}")
+                record["evaluation"] = {
+                    "metric_profile": "legacy-notebook",
+                    "execution_accuracy": original["ea_match"] == "True",
+                    "program_accuracy": original["pa_match"] == "True",
+                }
+            exported.append(record)
         content = "".join(
             json.dumps(
-                {
-                    "index": p.index,
-                    "sample_id": samples[p.index]["id"],
-                    "program": p.program,
-                },
+                record,
                 ensure_ascii=False,
                 separators=(",", ":"),
             )
             + "\n"
-            for p in predictions
+            for record in exported
         )
         target = root / "results/predictions" / filename
         if check:

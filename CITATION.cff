@@ -11,8 +11,8 @@ repository-code: "https://github.com/ThanhDatVN/Agentic-Context-Engineering-for-
 url: "https://github.com/ThanhDatVN/Agentic-Context-Engineering-for-Financial-Question-Answering-with-Small-Language-Models"
 abstract: >-
   Agentic Context Engineering for financial program synthesis with Qwen3-8B,
-  including saved FinQA predictions, executable DSL evaluation, paired
-  statistical analysis, report-local evidence retrieval and reproducible
+  including saved FinQA predictions, executable DSL evaluation, reproducible
+  result analysis, report-local evidence retrieval and reproducible
   experiment tools.
 keywords:
   - agentic context engineering

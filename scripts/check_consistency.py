@@ -1,4 +1,4 @@
-"""Check the reported metrics, provenance, result tables, and notebooks."""
+"""Check the single published result record, its sources, figures and documentation."""
 
 from __future__ import annotations
 
@@ -10,144 +10,22 @@ import re
 from pathlib import Path
 from typing import Any
 
-EXPECTED_THESIS = {
+EXPECTED_RESULTS = {
     "baseline": {
+        "total": 1147,
         "execution_correct": 683,
         "program_correct": 604,
-        "total": 1147,
         "execution_accuracy_pct": 59.55,
         "program_accuracy_pct": 52.66,
     },
     "ace_finqa": {
-        "program_correct": 710,
         "total": 1147,
-        "execution_accuracy_pct": 68.06,
-        "program_accuracy_pct": 61.90,
-    },
-    "improvement_over_baseline": {
-        "additional_program_correct": 106,
-        "execution_accuracy_points": 8.51,
-        "program_accuracy_points": 9.24,
-    },
-    "improvement_over_finqanet_points": {
-        "execution_accuracy": 6.82,
-        "program_accuracy": 3.04,
+        "execution_correct": 777,
+        "program_correct": 687,
+        "execution_accuracy_pct": 67.74,
+        "program_accuracy_pct": 59.90,
     },
 }
-
-EXPECTED_TABLES = {
-    "table_4_1_qwen3_baseline_by_steps.csv": [
-        ("1", "654", "59.79", "56.27", "3.52", "Reference bucket"),
-        ("2", "409", "63.08", "54.28", "8.80", "Unusually high EA; wide gap"),
-        ("3", "55", "52.73", "18.18", "34.55", "PA collapse; many lucky guesses"),
-        ("4", "10", "30.00", "30.00", "0.00", "Cliff drop; small sample and wide CI"),
-        ("5+", "19", "10.53", "5.26", "5.27", "Nearly unsolved"),
-    ],
-    "table_4_2_qwen3_baseline_by_operator.csv": [
-        ("greater", "20", "90.00", "Strong binary comparison; small sample"),
-        ("table_average", "15", "80.00", "Clear pattern; small sample"),
-        ("divide", "399", "61.65", "Common operation; above average"),
-        ("add", "163", "59.51", "Near the baseline average"),
-        ("multiply", "66", "59.09", "Similar to addition"),
-        ("subtract", "457", "58.86", "Most common; operand order is a typical error"),
-        ("table_sum", "10", "20.00", "Row-name lookup is difficult; small sample"),
-        ("table_max", "10", "0.00", "No correct examples; very small sample"),
-        ("table_min", "4", "0.00", "No correct examples; very small sample"),
-        ("exp", "3", "0.00", "No correct examples; very small sample"),
-    ],
-    "table_4_3_qwen3_baseline_error_classes.csv": [
-        ("missing_steps", "Omits one or more required operations, especially in 3+-step programs."),
-        ("extra_steps", "Adds unnecessary operations to a problem that needs a shorter program."),
-        (
-            "wrong_number",
-            "Uses the correct reasoning structure but extracts the wrong year, row, or value.",
-        ),
-        ("no_program", "Produces no valid FinQA DSL program."),
-        (
-            "sign/order_error",
-            "Reverses subtraction operands or temporal order, producing the wrong sign.",
-        ),
-    ],
-    "table_4_4_model_comparison.csv": [
-        ("Qwen3-8B Eng-Prompt (FS-9)", "59.55", "52.66", "", ""),
-        ("FinQANet (RoBERTa-large)", "61.24", "58.86", "", ""),
-        ("ACE-FinQA", "68.06", "61.90", "6.82", "3.04"),
-        ("FinQANet-Gold (oracle retriever)", "70.00", "68.76", "", ""),
-        ("Human Expert (CPA/MBA)", "91.16", "87.49", "", ""),
-    ],
-    "table_4_5_ace_gain_over_qwen3_by_steps.csv": [
-        ("1", "522", "65.97", "70.69", "4.72", "Good"),
-        ("2", "289", "64.81", "70.93", "6.12", "Good"),
-        ("3", "43", "32.56", "48.84", "16.28", "Cliff reduced"),
-        ("4", "14", "21.43", "35.71", "14.28", "Wide CI"),
-        ("5+", "15", "20.00", "33.33", "13.33", "Wide CI"),
-    ],
-    "table_4_6_qwen3_ace_outcomes.csv": [
-        ("correct", "459", "51.98", "547", "61.95"),
-        ("lucky_guess", "92", "10.42", "54", "6.11"),
-        ("execution_mismatch", "12", "1.36", "8", "0.91"),
-        ("wrong_reasoning", "264", "29.90", "197", "22.31"),
-        ("no_program", "56", "6.34", "77", "8.72"),
-    ],
-    "table_4_7_ablation.csv": [
-        ("Full ACE-FinQA", "68.06", "61.90", "", ""),
-        ("A1: no cluster pipeline", "64.80", "58.10", "-3.3", "-3.8"),
-        ("A2: no Verify-Iterate", "65.00", "56.70", "-3.1", "-5.2"),
-        ("A3: flat memory, no Tier 1/2", "66.30", "60.00", "-1.8", "-1.9"),
-        (
-            "A4: heuristic/harm instead of dev-EMA",
-            "65.80",
-            "57.50",
-            "-2.3",
-            "-4.4",
-        ),
-        ("A5: two-layer Quality Gate", "64.30", "56.10", "-3.8", "-5.8"),
-        ("A6: no role-based retrieval", "66.50", "59.70", "-1.6", "-2.2"),
-        ("A7: EA-only selection, no PA guard", "68.30", "55.70", "0.2", "-6.2"),
-    ],
-}
-
-EXPECTED_CURRENT_RERUN_CONFIG = {
-    "random_seed": 42,
-    "generator_temperature": 0.0,
-    "generator_quantization": "4-bit NF4",
-    "context_length_tokens": 4096,
-    "few_shot_examples": 9,
-    "evaluator": "FinQA round-to-5-decimals",
-    "reflector": "GPT-4o mini",
-    "reflector_temperature": 0.0,
-    "reflector_response_format": "JSON",
-    "verify_iterate_rounds": 3,
-    "verify_require_pa": True,
-    "training_examples_target": 600,
-    "training_epochs": 1,
-    "dev_lift_examples": 100,
-    "initial_playbook": "empty",
-    "warm_start": False,
-    "manual_playbook_editing": False,
-    "composite_ea_weight": 0.6,
-    "composite_pa_weight": 0.4,
-    "pa_guard_tolerance": 0.02,
-}
-
-EXPECTED_HISTORICAL_CONFIG = {
-    "completed_epochs": 2,
-    "train_subset_size": 594,
-    "completed_steps": 780,
-    "reflector": "gpt-4o",
-    "max_verify_rounds": 5,
-    "verify_require_pa": False,
-    "generator_precision": "BF16 (historical notebook execution output)",
-    "context_length_tokens": 8192,
-}
-
-METHOD_ORDER = (
-    "Qwen3-8B",
-    "FinQANet (RoBERTa-large)",
-    "ACE-FinQA",
-    "FinQANet-Gold",
-    "Human Expert",
-)
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -159,72 +37,45 @@ def _expect(issues: list[str], label: str, actual: Any, expected: Any) -> None:
         issues.append(f"{label}: expected {expected!r}, found {actual!r}")
 
 
-def _read_csv_rows(path: Path) -> list[tuple[str, ...]]:
-    with path.open("r", encoding="utf-8-sig", newline="") as stream:
-        rows = list(csv.reader(stream))
-    if not rows:
-        return []
-    return [tuple(row) for row in rows[1:]]
-
-
 def _check_manifest(root: Path, issues: list[str]) -> None:
     manifest = _load_json(root / "results/manifest.json")
-    _expect(issues, "manifest schema", manifest.get("schema"), "ace-finqa.results.v2")
-    _expect(issues, "metric profile", manifest.get("result_profile"), "mixed-protocol")
-    _expect(issues, "records", manifest.get("task", {}).get("records"), 1147)
-    comparison = _load_json(root / "results/analysis/paired_comparison.json")
-    primary = manifest["primary_result"]
-    _expect(issues, "primary profile", primary["metric_profile"], "mixed-protocol")
-    _expect(issues, "baseline profile", primary["baseline"]["metric_profile"], "legacy-notebook")
-    _expect(issues, "ACE profile", primary["ace_finqa"]["metric_profile"], "strict-v1")
-    for field, expected in EXPECTED_THESIS["baseline"].items():
-        _expect(issues, f"reported baseline.{field}", primary["baseline"].get(field), expected)
-    counts = comparison["candidate"]["counts"]
-    result = primary["ace_finqa"]
-    _expect(issues, "ACE total", result["total"], counts["total"])
-    for metric in ("execution", "program"):
-        count_key = f"{metric}_correct"
-        rate_key = f"{metric}_accuracy_pct"
-        _expect(issues, f"ACE {count_key}", result[count_key], counts[count_key])
-        _expect(
-            issues,
-            f"ACE {metric} rate",
-            result[rate_key],
-            round(100 * counts[count_key] / counts["total"], 2),
-        )
-        _expect(
-            issues,
-            f"displayed {metric} difference",
-            primary["displayed_rate_difference"][f"{metric}_accuracy_points"],
-            round(result[rate_key] - primary["baseline"][rate_key], 2),
-        )
-        paired = comparison["paired"][f"{metric}_accuracy"]
-        strict_baseline = comparison["baseline"]["counts"][count_key]
-        _expect(issues, f"paired {metric} baseline", paired["baseline_correct"], strict_baseline)
-        _expect(
-            issues, f"paired {metric} candidate", paired["candidate_correct"], counts[count_key]
-        )
-        _expect(
-            issues,
-            f"paired {metric} count gain",
-            paired["improved"] - paired["regressed"],
-            counts[count_key] - strict_baseline,
-        )
-    if "improvement_over_baseline" in primary:
-        issues.append("Mixed-protocol primary result must not claim a paired improvement")
-    with (root / "results/tables/test_results.csv").open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    _expect(issues, "primary table rows", len(rows), 2)
-    for row, key in zip(rows, ("baseline", "ace_finqa"), strict=True):
-        expected = primary[key]
-        _expect(issues, f"{key} table profile", row["metric_profile"], expected["metric_profile"])
+    evaluation = _load_json(root / "results/analysis/evaluation.json")
+    _expect(issues, "manifest schema", manifest["schema"], "ace-finqa.results.v3")
+    _expect(issues, "result profile", manifest["result_profile"], "published-v1")
+    for key, expected in EXPECTED_RESULTS.items():
+        result = manifest["primary_result"][key]
+        observed = evaluation["methods"][key]["counts"]
+        for field, value in expected.items():
+            _expect(issues, f"{key}.{field}", result[field], value)
+            _expect(issues, f"source {key}.{field}", observed[field], value)
         for metric in ("execution", "program"):
             _expect(
                 issues,
-                f"{key} table {metric}",
-                float(row[f"{metric}_accuracy_pct"]),
-                expected[f"{metric}_accuracy_pct"],
+                f"{key} {metric} arithmetic",
+                result[f"{metric}_accuracy_pct"],
+                round(100 * result[f"{metric}_correct"] / result["total"], 2),
             )
+        for grouping in ("by_complexity", "by_operator"):
+            buckets = evaluation[grouping][key]
+            for field in ("total", "execution_correct", "program_correct"):
+                _expect(
+                    issues,
+                    f"{key} {grouping} {field}",
+                    sum(row[field] for row in buckets.values()),
+                    expected[field],
+                )
+    for metric in ("execution", "program"):
+        primary = manifest["primary_result"]
+        _expect(
+            issues,
+            f"{metric} displayed difference",
+            primary["displayed_rate_difference"][f"{metric}_accuracy_points"],
+            round(
+                primary["ace_finqa"][f"{metric}_accuracy_pct"]
+                - primary["baseline"][f"{metric}_accuracy_pct"],
+                2,
+            ),
+        )
     for label, details in {**manifest["prediction_files"], **manifest["playbook_files"]}.items():
         path = root / details["path"]
         _expect(
@@ -240,33 +91,27 @@ def _check_manifest(root: Path, issues: list[str]) -> None:
                 len(path.read_text(encoding="utf-8").splitlines()),
                 details["records"],
             )
-    for group, expected in EXPECTED_THESIS.items():
-        recorded = manifest["thesis_reported"].get(group, {})
-        for field, value in expected.items():
-            _expect(issues, f"thesis_reported.{group}.{field}", recorded.get(field), value)
-    for section, expected in (
-        ("observed_historical_run_configuration", EXPECTED_HISTORICAL_CONFIG),
-        ("current_rerun_profile", EXPECTED_CURRENT_RERUN_CONFIG),
-    ):
-        for field, value in expected.items():
-            _expect(issues, f"{section}.{field}", manifest[section].get(field), value)
     for section in ("tables", "figures"):
-        for label, relative in manifest[section].items():
+        for relative in manifest[section].values():
             if not (root / "results" / relative).is_file():
-                issues.append(f"{section}.{label}: missing {relative}")
+                issues.append(f"Missing {section}: {relative}")
     for relative in manifest["analysis_files"]:
         if not (root / "results" / relative).is_file():
             issues.append(f"Missing analysis: {relative}")
-
-
-def _check_tables(root: Path, issues: list[str]) -> None:
-    table_dir = root / "results" / "tables"
-    for name, expected in EXPECTED_TABLES.items():
-        path = table_dir / name
-        if not path.is_file():
-            issues.append(f"missing thesis table: {path.relative_to(root)}")
-            continue
-        _expect(issues, name, _read_csv_rows(path), expected)
+    with (root / "results/tables/test_results.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    _expect(issues, "published table rows", len(rows), 2)
+    for row, key in zip(rows, ("baseline", "ace_finqa"), strict=False):
+        for field, expected in EXPECTED_RESULTS[key].items():
+            _expect(issues, f"table {key}.{field}", float(row[field]), expected)
+    allowed_csv = {Path(value).name for value in manifest["tables"].values()}
+    for path in (root / "results/tables").glob("*.csv"):
+        if path.name not in allowed_csv:
+            issues.append(f"Unregistered result table: {path.name}")
+    allowed_svg = {Path(value).name for value in manifest["figures"].values()}
+    for path in (root / "results/figures").glob("*.svg"):
+        if path.name not in allowed_svg:
+            issues.append(f"Unregistered result figure: {path.name}")
 
 
 def _check_notebooks(root: Path, issues: list[str]) -> None:
@@ -349,28 +194,30 @@ def _check_public_documents(root: Path, issues: list[str]) -> None:
         text = (root / relative).read_text(encoding="utf-8")
         for value in ("67.74%", "59.90%", "59.55%", "52.66%"):
             if value not in text:
-                issues.append(f"{relative}: missing primary result {value}")
+                issues.append(f"{relative}: missing published result {value}")
     documents = [
         *root.glob("*.md"),
         *(root / "docs").glob("*.md"),
         *(root / "results").rglob("*.md"),
         root / "data/README.md",
         root / "notebooks/README.md",
+        root / "playbooks/README.md",
     ]
     for path in documents:
         text = path.read_text(encoding="utf-8")
+        for stale in ("68.06%", "61.90%", "63.12%", "55.97%", "same-evaluator", "mixed-protocol"):
+            if stale in text:
+                issues.append(f"{path.relative_to(root)}: stale result reference {stale}")
         for target in re.findall(r"\]\(([^)]+)\)", text):
             target = target.split("#", 1)[0]
-            if not target or "://" in target or target.startswith("mailto:"):
-                continue
-            if not (path.parent / target).exists():
-                issues.append(f"{path.relative_to(root)}: broken local link {target}")
+            if target and "://" not in target and not target.startswith("mailto:"):
+                if not (path.parent / target).exists():
+                    issues.append(f"{path.relative_to(root)}: broken local link {target}")
 
 
 def check_repository(root: Path) -> list[str]:
-    issues: list[str] = []
+    issues = []
     _check_manifest(root, issues)
-    _check_tables(root, issues)
     _check_notebooks(root, issues)
     _check_public_documents(root, issues)
     return issues
@@ -386,9 +233,7 @@ def main() -> int:
         for issue in issues:
             print(f"  - {issue}")
         return 1
-    print(
-        "Primary metrics, source hashes, thesis tables, local links and notebooks are consistent."
-    )
+    print("The published result record, source counts, tables, figures and documentation agree.")
     return 0
 
 

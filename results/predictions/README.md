@@ -1,13 +1,10 @@
 # Saved test predictions
 
-Each JSONL file contains all 1,147 FinQA test predictions as `index`, `sample_id`, and `program`. Missing programs remain `null`; evaluation counts them as incorrect. Stored notebook EA/PA flags are excluded from these program exports. The original baseline score remains 59.55% EA / 52.66% PA in the main report and is checked against its retained source flags. Running the strict-v1 CLI on these files produces separate diagnostic metrics.
+Both files contain all 1,147 test programs, aligned by `index` and `sample_id`.
 
-- [`qwen3_baseline.jsonl`](qwen3_baseline.jsonl): baseline programs from the retained `all_records.csv`.
-- [`ace_finqa.jsonl`](ace_finqa.jsonl): ACE programs from the retained `test_detail.jsonl`.
+- [`qwen3_baseline.jsonl`](qwen3_baseline.jsonl) includes the original notebook's boolean EA/PA judgments in `evaluation`. These reproduce the published baseline.
+- [`ace_finqa.jsonl`](ace_finqa.jsonl) contains the saved ACE programs, which are executed by the repository evaluator when reproducing the published result.
 
-[`../manifest.json`](../manifest.json) records exported-file hashes, original Git blob hashes and the source commit. `scripts/export_historical_predictions.py` validates indices, source questions and full gold programs before exporting. The original ACE logger truncated questions to 80 characters; the exporter checks that exact prefix and recovers the full question and ID from the dataset.
+The [manifest](../manifest.json) records exported-file hashes, original blob hashes and the source commit. `scripts/export_historical_predictions.py` verifies source indices, questions and gold programs before exporting. The original ACE logger stored 80-character question prefixes; alignment additionally checks the full gold program and restores the dataset ID.
 
-```bash
-python scripts/export_historical_predictions.py --check
-ace-finqa compare --data-file data/finqa/test.json --baseline results/predictions/qwen3_baseline.jsonl --candidate results/predictions/ace_finqa.jsonl --pretty
-```
+Run `python scripts/export_historical_predictions.py --check` with full Git history to verify these exports. Run `python scripts/run_analysis.py --check` to reproduce the published result from the exported evidence.

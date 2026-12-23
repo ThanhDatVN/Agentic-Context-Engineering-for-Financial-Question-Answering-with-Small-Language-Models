@@ -1,0 +1,10 @@
+operator,questions,baseline_ea_pct,ace_ea_pct,baseline_pa_pct,ace_pa_pct
+add,163,59.51,63.19,42.94,40.49
+divide,400,61.75,70.25,58.25,67.50
+greater,19,89.47,100.00,84.21,89.47
+multiply,66,59.09,63.64,46.97,43.94
+subtract,460,58.48,66.09,53.26,64.13
+table_average,15,80.00,86.67,0.00,0.00
+table_max,10,0.00,70.00,70.00,70.00
+table_min,4,0.00,75.00,50.00,75.00
+table_sum,10,20.00,50.00,0.00,0.00

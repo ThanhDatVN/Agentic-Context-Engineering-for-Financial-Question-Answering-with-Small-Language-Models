@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ace_finqa.data import load_split, sha256_file
+from ace_finqa.evaluation import evaluate_predictions
 
 
 def _git_object(root: Path, commit: str, path: str) -> bytes:
@@ -89,27 +90,21 @@ def audit(root: Path) -> dict[str, Any]:
     _expect("baseline prediction count", len(baseline_rows), total)
     _expect("ACE prediction count", len(ace_rows), total)
 
-    reported = manifest["thesis_reported"]
+    reported = manifest["primary_result"]
     baseline = _rates(
         total=total,
         execution_correct=sum(row["ea_match"] == "True" for row in baseline_rows),
         program_correct=sum(row["pa_match"] == "True" for row in baseline_rows),
     )
-    _check_result("thesis_reported.baseline", baseline, reported["baseline"])
+    _check_result("primary_result.baseline", baseline, reported["baseline"])
 
-    ace_program_correct = sum(bool(row["pa_pass"]) for row in ace_rows)
-    reported_ace = reported["ace_finqa"]
-    _expect("thesis_reported.ace_finqa.total", total, reported_ace["total"])
-    _expect(
-        "thesis_reported.ace_finqa.program_correct",
-        ace_program_correct,
-        reported_ace["program_correct"],
+    ace_report = evaluate_predictions(samples, ace_rows)
+    ace = _rates(
+        total=total,
+        execution_correct=ace_report.counts["execution_correct"],
+        program_correct=ace_report.counts["program_correct"],
     )
-    _expect(
-        "thesis_reported.ace_finqa.program_accuracy_pct",
-        round(100 * ace_program_correct / total, 2),
-        reported_ace["program_accuracy_pct"],
-    )
+    _check_result("primary_result.ace_finqa", ace, reported["ace_finqa"])
 
     run_meta = json.loads(blobs["ace_run_metadata"].decode("utf-8"))
     observed_config = {
@@ -139,11 +134,7 @@ def audit(root: Path) -> dict[str, Any]:
         "source_commit": commit,
         "dataset_records": total,
         "baseline": baseline,
-        "ace_finqa": {
-            "program_correct": ace_program_correct,
-            "total": total,
-            "program_accuracy_pct": round(100 * ace_program_correct / total, 2),
-        },
+        "ace_finqa": ace,
         "observed_historical_run_configuration": observed_config,
         "ok": True,
     }

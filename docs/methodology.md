@@ -62,13 +62,15 @@ Questions are assigned to hand-designed structural clusters. Retrieval separates
 
 ### Selection and pruning
 
-The experiment tracks multiple best snapshots (composite, EA-constrained, and PA). It also contains automatic ablation and post-training pruning logic. The thesis selects a three-bullet playbook and reports seven ablations; their aggregate values are preserved in `results/tables/`.
+The experiment tracks multiple best snapshots (composite, EA-constrained, and PA). It uses development data for selection and post-training pruning. The retained experiment produced the frozen three-bullet playbook under `playbooks/`.
 
-## Evaluation semantics
+## Evaluation
 
-The main table retains the original notebook baseline (59.55% EA / 52.66% PA) and the current strict-v1 ACE result (67.74% EA / 59.90% PA), with a declared evaluator for each row. The original baseline is checked against stored notebook flags. Same-evaluator recomputation is a separate diagnostic analysis under `results/analysis/`; its paired tests do not apply to the mixed-protocol main table. Both cleaned notebooks use fail-closed FinQA execution, exact table-row lookup, percent-literal conversion, and answer comparison after rounding to five decimal places.
+The published baseline is **59.55% EA / 52.66% PA** (683 and 604 correct out of 1,147). Its original notebook EA/PA judgments are preserved with each prediction. ACE is **67.74% EA / 59.90% PA** (777 and 687 correct), recomputed by executing the saved programs with `strict-v1`. The manifest identifies these scoring sources; the displayed differences describe the recorded percentages.
 
-The CPU package provides the `strict-v1` fail-closed evaluator for development and regression testing. It converts percent literals to decimals, resolves FinQA table row labels, rejects invalid references, and returns structured errors for malformed programs. Its output must be labeled `strict-v1` and must not be represented as an official FinQA leaderboard result.
+EA measures agreement with the expected numerical answer. The repository evaluator compares answers after rounding to five decimal places. Its PA checks valid canonical programs, preserving operation order and references while normalizing numeric literals and commutative operands. The executor handles FinQA arithmetic and table-row operations and rejects malformed programs or invalid references.
+
+`run_analysis.py` reconstructs the result record from the original baseline judgments and executable ACE predictions, groups the same questions by gold-program length and operation, and writes the tables consumed by the figures. It checks every aggregate against the manifest.
 
 ## Evidence retrieval experiment
 
@@ -76,8 +78,6 @@ The reusable package implements report-local BM25 over pre-text sentences, post-
 
 The `oracle`, `full` and `retrieved` prompt modes support a controlled context experiment. The `core-zero-shot-v1` exporter uses one common system/output template and an optional frozen playbook; it does not reproduce the historical FS-9 prompt. Train a playbook on train, select it on dev and freeze it before exporting test prompts.
 
-## Saved-run comparison
+## Published artifacts
 
-Both saved test prediction sets are rescored with `strict-v1` and aligned by dataset index and ID. The analysis records improvements and regressions, recomputes all program-length buckets, estimates a paired percentile-bootstrap confidence interval with 10,000 question resamples, and applies a two-sided exact McNemar test to discordant correctness pairs. These tests condition on the saved runs.
-
-The [diagnostic report](../results/analysis/report.md) contains the recomputed measurements; the [main report](../results/report.md) retains the original baseline. The [thesis archive](thesis-results.md) preserves document-reported values and ablations with their original reporting protocol.
+The [results report](../results/report.md), [tables](../results/tables/), [figures](../results/figures/), and [per-question outcomes](../results/analysis/test_cases.jsonl) all use the same result record. Use `python scripts/run_analysis.py --check` and `python scripts/generate_result_figures.py --check` to reproduce them.

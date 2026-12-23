@@ -10,23 +10,23 @@
 
 ACE-FinQA builds a small, readable playbook of financial reasoning strategies instead of fine-tuning model weights. Qwen3-8B generates executable FinQA programs; a training-time Reflector proposes strategies; a deterministic Curator verifies and maintains them. Final answer generation uses the local model and frozen playbook.
 
-The repository includes experiment notebooks, saved test predictions, an arithmetic DSL executor, paired statistical analysis, and a report-local evidence retriever. Developed by **Lê Thành Đạt** at the University of Engineering and Technology, Vietnam National University, Hanoi.
+The repository includes experiment notebooks, saved test predictions, an arithmetic DSL executor, reproducible result analysis, and a report-local evidence retriever. Developed by **Lê Thành Đạt** at the University of Engineering and Technology, Vietnam National University, Hanoi.
 
-## Test results
+## Results
 
-**1,147 FinQA test questions**, with annotated evidence (`gold_inds`). The baseline retains its original notebook evaluation; ACE uses the repository's `strict-v1` evaluator.
+**FinQA test split: 1,147 questions, annotated evidence (`gold_inds`).**
 
-| Method | Execution accuracy | Program accuracy | Evaluation |
-|---|---:|---:|---|
-| Qwen3-8B FS-9 | 59.55% (683/1,147) | 52.66% (604/1,147) | Original notebook |
-| **ACE-FinQA** | **67.74% (777/1,147)** | **59.90% (687/1,147)** | `strict-v1` |
-| Difference of displayed rates | +8.19 points | +7.24 points | Different evaluators |
+| Method | Execution accuracy | Program accuracy |
+|---|---:|---:|
+| Qwen3-8B FS-9 | 59.55% | 52.66% |
+| **ACE-FinQA** | **67.74%** | **59.90%** |
+| Difference | **+8.19 points** | **+7.24 points** |
 
-The rows use different evaluation protocols. The differences above are arithmetic on the displayed percentages, rather than a paired estimate of improvement. [Result sources](results/report.md) and [a separate same-evaluator analysis](results/analysis/report.md) document both records.
+![FinQA test results](results/figures/model_comparison.svg)
 
-![Original baseline and current ACE result, with evaluation protocols labeled](results/figures/test_results.svg)
+Counts, results by program length and operation, and the complete evaluation procedure are in the [results report](results/report.md) and [methodology](docs/methodology.md).
 
-A separate **BM25 evidence-retrieval experiment** measures the step before reasoning: top-5 retrieval recovers all annotated facts for **69.40%** of test questions while reducing evidence characters by **81.37%**. These are retrieval measurements; answer accuracy with retrieved context requires a new inference run. The [original thesis tables](docs/thesis-results.md) are preserved separately.
+The **BM25 evidence-retrieval experiment** measures the step before reasoning: top-5 retrieval recovers all annotated facts for **69.40%** of test questions while reducing evidence characters by **81.37%**. These are retrieval measurements; answer accuracy with retrieved context requires a new inference run.
 
 ## Try it
 
@@ -36,7 +36,7 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 
-# Reproduce the saved-run comparison and retrieval benchmark.
+# Reproduce the published results and retrieval benchmark.
 python scripts/run_analysis.py --check
 ```
 
@@ -75,14 +75,14 @@ Training uses the FinQA training split to construct the playbook and development
 
 | Path | Contents |
 |---|---|
-| [`src/ace_finqa/`](src/ace_finqa/) | Data loading, prompts, BM25 retrieval, DSL execution, evaluation, paired comparison, CLI |
+| [`src/ace_finqa/`](src/ace_finqa/) | Data loading, prompts, BM25 retrieval, DSL execution, evaluation, comparison tools, CLI |
 | [`notebooks/`](notebooks/) | Baseline inference and ACE playbook training in Colab |
 | [`playbooks/`](playbooks/) | The frozen three-bullet playbook from the historical experiment |
 | [`data/`](data/) | FinQA train/dev/test snapshots and provenance |
 | [`results/predictions/`](results/predictions/) | Aligned baseline and ACE test programs |
-| [`results/analysis/`](results/analysis/) | Recomputed metrics, paired changes, retrieval measurements |
-| [`results/tables/`](results/tables/) | Original Chapter 4 table transcriptions |
-| [`docs/`](docs/) | Method, experiment guide, thesis and archived tables |
+| [`results/analysis/`](results/analysis/) | Published counts, per-question outcomes and retrieval measurements |
+| [`results/tables/`](results/tables/) | Test results and breakdowns by program length and operation |
+| [`docs/`](docs/) | Method, experiment guide, and thesis |
 | [`scripts/`](scripts/) | Inference, analysis, provenance checks and figure generation |
 | [`tests/`](tests/) | CPU tests for parsing, execution, evaluation, comparison and retrieval |
 

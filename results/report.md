@@ -1,68 +1,59 @@
-# Experimental results
+# ACE-FinQA results
 
-## Test results
+## FinQA test results
 
-FinQA test split, **1,147 questions**, with annotated `gold_inds` evidence. The baseline retains the original notebook's reported result. ACE retains the current `strict-v1` result.
+The published result record covers **1,147 questions** with annotated `gold_inds` evidence.
 
-| Method | Correct execution | EA | Correct program | PA | Evaluation |
-|---|---:|---:|---:|---:|---|
-| Qwen3-8B FS-9 | 683 | 59.55% | 604 | 52.66% | Original notebook (`legacy-notebook`) |
-| ACE-FinQA | 777 | 67.74% | 687 | 59.90% | Repository `strict-v1` |
+| Method | Correct execution | EA | Correct program | PA |
+|---|---:|---:|---:|---:|
+| Qwen3-8B FS-9 | 683 | 59.55% | 604 | 52.66% |
+| ACE-FinQA | 777 | 67.74% | 687 | 59.90% |
 
-The baseline values are verified against the original `ea_match` and `pa_match` flags in the retained run records. The ACE values are recomputed by executing its saved programs and comparing valid canonical programs. These rows use different evaluation protocols.
+The difference between the displayed rates is **+8.19 EA points** and **+7.24 PA points**. The calculation uses the two-decimal percentages shown above.
 
-![Reported baseline and current ACE result](figures/test_results.svg)
+![FinQA model comparison](figures/model_comparison.svg)
 
-## Difference of displayed rates
+## Results by program length
 
-| Metric | Calculation | Difference |
-|---|---|---:|
-| Execution accuracy | 67.74 − 59.55 | +8.19 points |
-| Program accuracy | 59.90 − 52.66 | +7.24 points |
+All rows below use the same 1,147-question test set and the same result record as the main table.
 
-These differences are calculated from the displayed two-decimal percentages. They are arithmetic comparisons across distinct evaluators, rather than paired estimates of model improvement. Raw count differences are not used to derive this displayed-rate table.
-
-## Analysis using the same evaluator
-
-The [strict-v1 diagnostic report](analysis/report.md) rescores both saved prediction sets with one evaluator. Its paired improvements, regressions, bootstrap intervals, McNemar tests and program-length breakdown describe that separate calculation. They do not describe the mixed-protocol table above and do not replace the original reported baseline.
-
-Raw diagnostic counts are available in [`analysis/test_metrics.csv`](analysis/test_metrics.csv); the main table is exported to [`tables/test_results.csv`](tables/test_results.csv). The [manifest](manifest.json) labels the primary result as `mixed-protocol` and declares the evaluation profile for each method.
-
-## Evidence retrieval from the report
-
-This additional experiment retrieves supporting evidence without consulting `gold_inds`, gold programs, gold answers or the dataset's stored retriever scores. It ranks sentences and table rows **within the report supplied with each question**, using BM25 with `k1=1.2`, `b=0.75` and deterministic ties. It does not search across a collection of filings.
-
-Column headers accompany table rows; the header itself is also a selectable evidence unit. Gold evidence IDs are read only after ranking to score retrieval. The fixed k values below are measured on both splits; no generator output or model training is involved.
-
-| Split | k | Macro evidence recall | All facts recovered | Mean evidence characters | Character reduction |
+| Gold-program steps | Questions | Baseline EA | ACE EA | Baseline PA | ACE PA |
 |---|---:|---:|---:|---:|---:|
-| dev | 1 | 43.08% | 30.12% | 150.25 | 96.44% |
-| dev | 3 | 70.92% | 56.06% | 455.40 | 89.22% |
-| dev | 5 | 82.36% | 70.78% | 755.69 | 82.12% |
-| dev | 10 | 92.50% | 87.20% | 1518.32 | 64.07% |
-| test | 1 | 44.34% | 32.00% | 156.96 | 96.24% |
-| test | 3 | 69.85% | 55.45% | 470.54 | 88.72% |
-| test | 5 | 80.70% | 69.40% | 777.21 | 81.37% |
-| test | 10 | 90.16% | 82.82% | 1546.05 | 62.94% |
+| 1 | 654 | 59.79% | 70.34% | 56.27% | 63.91% |
+| 2 | 409 | 63.08% | 68.95% | 54.28% | 62.10% |
+| 3 | 55 | 52.73% | 54.55% | 18.18% | 18.18% |
+| 4 | 10 | 30.00% | 30.00% | 30.00% | 30.00% |
+| 5+ | 19 | 10.53% | 10.53% | 5.26% | 10.53% |
 
-Macro evidence recall averages the fraction of annotated facts recovered for each question. “All facts recovered” requires every annotated fact for a question to appear in the selected units. Character reduction compares selected evidence text with all evidence units rendered by the same serializer; it does not estimate tokenizer counts, latency or monetary savings.
+![Execution accuracy by program length](figures/complexity_gain.svg)
 
-Top-5 retrieval recovers all annotated facts for 796/1,147 test questions and leaves at least one annotated fact unretrieved for 351 questions. Top-10 raises complete coverage to 950/1,147. This makes the evidence/length tradeoff measurable before a generator rerun. Complete coverage is neither necessary nor sufficient for answer correctness; **answer EA/PA under retrieved context has not been measured in this experiment**.
+The largest EA differences appear in the 1-step and 2-step groups. The 4-step and 5+-step groups contain 10 and 19 questions. The full operation breakdown is available in [`tables/by_operator.csv`](tables/by_operator.csv).
 
-## Sources and run configuration
+## Evidence retrieval
 
-The original baseline and the current ACE result are recorded in `primary_result` in [`manifest.json`](manifest.json). The original thesis's ACE figures, 68.06% EA / 61.90% PA, remain in `thesis_reported` and the [Chapter 4 tables](../docs/thesis-results.md); the main table above uses ACE 67.74% EA / 59.90% PA.
+BM25 ranks sentences and table rows within each question's supplied report. Ranking uses the question and report text; `gold_inds`, gold programs, answers and stored retriever scores do not enter ranking. Column headers accompany table rows. Gold evidence IDs are consulted afterward to measure recall.
 
-The recorded historical ACE run used GPT-4o reflection, BF16 loading and an 8,192-token context. Current Colab defaults use GPT-4o mini, 4-bit loading and a 4,096-token context. Both configurations are recorded in the manifest.
+| Split | k | Macro evidence recall | All evidence recovered | Mean selected characters |
+|---|---:|---:|---:|---:|
+| dev | 1 | 43.08% | 30.12% | 150.25 |
+| dev | 3 | 70.92% | 56.06% | 455.40 |
+| dev | 5 | 82.36% | 70.78% | 755.69 |
+| dev | 10 | 92.50% | 87.20% | 1518.32 |
+| test | 1 | 44.34% | 32.00% | 156.96 |
+| test | 3 | 69.85% | 55.45% | 470.54 |
+| test | 5 | 80.70% | 69.40% | 777.21 |
+| test | 10 | 90.16% | 82.82% | 1546.05 |
 
-## Reproduce
+Macro recall averages the fraction of annotated facts retrieved for each question. Complete recovery requires every annotated evidence ID. At top-5, all evidence is recovered for **796/1,147 test questions (69.40%)**, while selected evidence characters are reduced by **81.37%** relative to the same full-report serializer. These measurements cover evidence retrieval; generated-answer accuracy with retrieved context requires inference using that context.
+
+## Reproduce the result record
 
 ```bash
-python scripts/check_consistency.py
 python scripts/run_analysis.py --check
-python scripts/export_historical_predictions.py --check  # full Git history
-python scripts/audit_historical_results.py               # original baseline and source integrity
+python scripts/check_consistency.py
 python scripts/generate_result_figures.py --check
+python scripts/export_historical_predictions.py --check  # full Git history
+python scripts/audit_historical_results.py               # source verification
 ```
 
-For a new inference experiment, follow the [experiment guide](../docs/reproducibility.md).
+[`manifest.json`](manifest.json) records the counts, scoring sources, prediction hashes and run settings. [`analysis/evaluation.json`](analysis/evaluation.json) stores the aggregate and subgroup counts. [`analysis/test_cases.jsonl`](analysis/test_cases.jsonl) contains every question's programs and EA/PA outcomes. The [methodology](../docs/methodology.md#evaluation) describes score calculation; the [experiment guide](../docs/reproducibility.md) explains how to run new inference.

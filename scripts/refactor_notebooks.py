@@ -748,7 +748,7 @@ def _cleanup_existing_structure(notebook: dict[str, Any]) -> None:
             )
             source = source.replace(
                 "### Target check",
-                "### Thesis reference comparison",
+                "### Published result comparison",
             )
             _set_source(cell, source)
             continue
@@ -977,43 +977,43 @@ assert check_ea(17290, 17447, 5) is False
         )
         thesis_reference_replacements = {
             'print(f"  Goal        : EA ≥ 0.70, PA ≥ 0.60")': (
-                'print("  Thesis ref. : EA=0.6806, PA=0.6190")'
+                'print("  Result ref. : EA=0.6774, PA=0.5990")'
             ),
-            "ea_pass = winner_test['EA'] >= 0.70": ("ea_pass = winner_test['EA'] >= 0.6806"),
-            "pa_pass = winner_test['PA'] >= 0.60": ("pa_pass = winner_test['PA'] >= 0.6190"),
-            "### Target check": "### Thesis reference comparison",
-            "GOAL CHECK (winner on test)": "THESIS REFERENCE COMPARISON (diagnostic test run)",
-            "EA ≥ 0.70   :": "EA ≥ 0.6806 :",
-            "PA ≥ 0.60   :": "PA ≥ 0.6190 :",
+            "ea_pass = winner_test['EA'] >= 0.70": ("ea_pass = winner_test['EA'] >= 0.6774"),
+            "pa_pass = winner_test['PA'] >= 0.60": ("pa_pass = winner_test['PA'] >= 0.5990"),
+            "### Target check": "### Published result comparison",
+            "GOAL CHECK (winner on test)": "PUBLISHED RESULT COMPARISON (diagnostic test run)",
+            "EA ≥ 0.70   :": "EA ≥ 0.6774 :",
+            "PA ≥ 0.60   :": "PA ≥ 0.5990 :",
             "'EA_target': 0.70, 'PA_target': 0.60": (
-                "'thesis_EA_reference': 0.6806, 'thesis_PA_reference': 0.6190"
+                "'published_EA_reference': 0.6774, 'published_PA_reference': 0.5990"
             ),
             "# Target lines": "# Thesis publication-reference lines",
             "y=0.70, color='green', linestyle=':', alpha=0.5, label='EA target=0.70'": (
-                "y=0.6806, color='green', linestyle=':', alpha=0.5, label='Thesis EA=0.6806'"
+                "y=0.6774, color='green', linestyle=':', alpha=0.5, label='Published EA=0.6774'"
             ),
             "y=0.60, color='blue', linestyle=':', alpha=0.5, label='PA target=0.60'": (
-                "y=0.6190, color='blue', linestyle=':', alpha=0.5, label='Thesis PA=0.6190'"
+                "y=0.5990, color='blue', linestyle=':', alpha=0.5, label='Published PA=0.5990'"
             ),
             "y=0.70, color='green', linestyle=':', alpha=0.5": (
-                "y=0.6806, color='green', linestyle=':', alpha=0.5"
+                "y=0.6774, color='green', linestyle=':', alpha=0.5"
             ),
             "y=0.60, color='blue', linestyle=':', alpha=0.5": (
-                "y=0.6190, color='blue', linestyle=':', alpha=0.5"
+                "y=0.5990, color='blue', linestyle=':', alpha=0.5"
             ),
             "# Targets": "# Comparison with the thesis publication record",
-            "## Diagnostic target check": "## Thesis reference comparison",
+            "## Diagnostic target check": "## Published result comparison",
             "| Target | Threshold | Achieved | Status |": (
-                "| Metric | Thesis reference | Diagnostic run | Status |"
+                "| Metric | Published result | Diagnostic run | Status |"
             ),
-            "| Diagnostic EA | ≥ 0.70 |": "| Diagnostic EA | 0.6806 |",
-            "final_test_ea >= 0.70": "final_test_ea >= 0.6806",
-            "(0.70-final_test_ea)": "(0.6806-final_test_ea)",
-            "| Diagnostic PA | ≥ 0.60 |": "| Diagnostic PA | 0.6190 |",
-            "final_test_pa >= 0.60": "final_test_pa >= 0.6190",
-            "(0.60-final_test_pa)": "(0.6190-final_test_pa)",
-            "(target 0.70:": "(thesis 0.6806:",
-            "(target 0.60:": "(thesis 0.6190:",
+            "| Diagnostic EA | ≥ 0.70 |": "| Diagnostic EA | 0.6774 |",
+            "final_test_ea >= 0.70": "final_test_ea >= 0.6774",
+            "(0.70-final_test_ea)": "(0.6774-final_test_ea)",
+            "| Diagnostic PA | ≥ 0.60 |": "| Diagnostic PA | 0.5990 |",
+            "final_test_pa >= 0.60": "final_test_pa >= 0.5990",
+            "(0.60-final_test_pa)": "(0.5990-final_test_pa)",
+            "(target 0.70:": "(published 0.6774:",
+            "(target 0.60:": "(published 0.5990:",
         }
         for old, new in thesis_reference_replacements.items():
             source = source.replace(old, new)

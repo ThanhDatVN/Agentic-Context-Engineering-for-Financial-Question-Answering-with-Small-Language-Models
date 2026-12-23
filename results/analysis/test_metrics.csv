@@ -1,3 +1,0 @@
-method,metric_profile,total,execution_correct,program_correct,execution_accuracy_pct,program_accuracy_pct,invalid_programs
-Qwen3-8B FS-9,strict-v1,1147,724,642,63.12,55.97,62
-ACE-FinQA,strict-v1,1147,777,687,67.74,59.90,81

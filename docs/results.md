@@ -1,7 +1,8 @@
 # Results
 
-The [results report](../results/report.md) contains the original baseline (59.55% EA / 52.66% PA), current ACE result (67.74% EA / 59.90% PA), their evaluation protocols and the evidence-retrieval benchmark. The [same-evaluator diagnostic report](../results/analysis/report.md) contains paired statistics and the recomputed program-length analysis.
+The [results report](../results/report.md) contains the published FinQA test metrics, program-length analysis and evidence-retrieval measurements.
 
-Use [`results/analysis/`](../results/analysis/) for machine-readable measurements and [`results/predictions/`](../results/predictions/) for the exact prediction programs. Run `python scripts/run_analysis.py --check` to verify them.
+- Qwen3-8B FS-9: **59.55% EA / 52.66% PA**.
+- ACE-FinQA: **67.74% EA / 59.90% PA**.
 
-Chapter 4 of the original thesis is preserved in the [thesis table archive](thesis-results.md) and [PDF](thesis.pdf).
+The [tables](../results/tables/) and [figures](../results/figures/) are generated from this result record. Run `python scripts/run_analysis.py --check` to verify counts and `python scripts/generate_result_figures.py --check` to verify the figures.

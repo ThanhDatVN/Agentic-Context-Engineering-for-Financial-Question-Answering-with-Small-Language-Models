@@ -1,0 +1,237 @@
+{
+  "schema": "ace-finqa.published-evaluation.v1",
+  "result_profile": "published-v1",
+  "dataset_sha256": "831dbfb2e785dbc227f895ce3f24046433467aec67b09db2bd6ac7692a8a30dc",
+  "methods": {
+    "baseline": {
+      "name": "Qwen3-8B Eng-Prompt (FS-9)",
+      "metric_profile": "legacy-notebook",
+      "counts": {
+        "total": 1147,
+        "execution_correct": 683,
+        "program_correct": 604,
+        "execution_accuracy_pct": 59.55,
+        "program_accuracy_pct": 52.66
+      }
+    },
+    "ace_finqa": {
+      "name": "ACE-FinQA",
+      "metric_profile": "strict-v1",
+      "counts": {
+        "total": 1147,
+        "execution_correct": 777,
+        "program_correct": 687,
+        "execution_accuracy_pct": 67.74,
+        "program_accuracy_pct": 59.9
+      }
+    }
+  },
+  "by_complexity": {
+    "baseline": {
+      "1": {
+        "total": 654,
+        "execution_correct": 391,
+        "program_correct": 368,
+        "execution_accuracy_pct": 59.79,
+        "program_accuracy_pct": 56.27
+      },
+      "2": {
+        "total": 409,
+        "execution_correct": 258,
+        "program_correct": 222,
+        "execution_accuracy_pct": 63.08,
+        "program_accuracy_pct": 54.28
+      },
+      "3": {
+        "total": 55,
+        "execution_correct": 29,
+        "program_correct": 10,
+        "execution_accuracy_pct": 52.73,
+        "program_accuracy_pct": 18.18
+      },
+      "4": {
+        "total": 10,
+        "execution_correct": 3,
+        "program_correct": 3,
+        "execution_accuracy_pct": 30.0,
+        "program_accuracy_pct": 30.0
+      },
+      "5+": {
+        "total": 19,
+        "execution_correct": 2,
+        "program_correct": 1,
+        "execution_accuracy_pct": 10.53,
+        "program_accuracy_pct": 5.26
+      }
+    },
+    "ace_finqa": {
+      "1": {
+        "total": 654,
+        "execution_correct": 460,
+        "program_correct": 418,
+        "execution_accuracy_pct": 70.34,
+        "program_accuracy_pct": 63.91
+      },
+      "2": {
+        "total": 409,
+        "execution_correct": 282,
+        "program_correct": 254,
+        "execution_accuracy_pct": 68.95,
+        "program_accuracy_pct": 62.1
+      },
+      "3": {
+        "total": 55,
+        "execution_correct": 30,
+        "program_correct": 10,
+        "execution_accuracy_pct": 54.55,
+        "program_accuracy_pct": 18.18
+      },
+      "4": {
+        "total": 10,
+        "execution_correct": 3,
+        "program_correct": 3,
+        "execution_accuracy_pct": 30.0,
+        "program_accuracy_pct": 30.0
+      },
+      "5+": {
+        "total": 19,
+        "execution_correct": 2,
+        "program_correct": 2,
+        "execution_accuracy_pct": 10.53,
+        "program_accuracy_pct": 10.53
+      }
+    }
+  },
+  "by_operator": {
+    "baseline": {
+      "add": {
+        "total": 163,
+        "execution_correct": 97,
+        "program_correct": 70,
+        "execution_accuracy_pct": 59.51,
+        "program_accuracy_pct": 42.94
+      },
+      "divide": {
+        "total": 400,
+        "execution_correct": 247,
+        "program_correct": 233,
+        "execution_accuracy_pct": 61.75,
+        "program_accuracy_pct": 58.25
+      },
+      "greater": {
+        "total": 19,
+        "execution_correct": 17,
+        "program_correct": 16,
+        "execution_accuracy_pct": 89.47,
+        "program_accuracy_pct": 84.21
+      },
+      "multiply": {
+        "total": 66,
+        "execution_correct": 39,
+        "program_correct": 31,
+        "execution_accuracy_pct": 59.09,
+        "program_accuracy_pct": 46.97
+      },
+      "subtract": {
+        "total": 460,
+        "execution_correct": 269,
+        "program_correct": 245,
+        "execution_accuracy_pct": 58.48,
+        "program_accuracy_pct": 53.26
+      },
+      "table_average": {
+        "total": 15,
+        "execution_correct": 12,
+        "program_correct": 0,
+        "execution_accuracy_pct": 80.0,
+        "program_accuracy_pct": 0.0
+      },
+      "table_max": {
+        "total": 10,
+        "execution_correct": 0,
+        "program_correct": 7,
+        "execution_accuracy_pct": 0.0,
+        "program_accuracy_pct": 70.0
+      },
+      "table_min": {
+        "total": 4,
+        "execution_correct": 0,
+        "program_correct": 2,
+        "execution_accuracy_pct": 0.0,
+        "program_accuracy_pct": 50.0
+      },
+      "table_sum": {
+        "total": 10,
+        "execution_correct": 2,
+        "program_correct": 0,
+        "execution_accuracy_pct": 20.0,
+        "program_accuracy_pct": 0.0
+      }
+    },
+    "ace_finqa": {
+      "add": {
+        "total": 163,
+        "execution_correct": 103,
+        "program_correct": 66,
+        "execution_accuracy_pct": 63.19,
+        "program_accuracy_pct": 40.49
+      },
+      "divide": {
+        "total": 400,
+        "execution_correct": 281,
+        "program_correct": 270,
+        "execution_accuracy_pct": 70.25,
+        "program_accuracy_pct": 67.5
+      },
+      "greater": {
+        "total": 19,
+        "execution_correct": 19,
+        "program_correct": 17,
+        "execution_accuracy_pct": 100.0,
+        "program_accuracy_pct": 89.47
+      },
+      "multiply": {
+        "total": 66,
+        "execution_correct": 42,
+        "program_correct": 29,
+        "execution_accuracy_pct": 63.64,
+        "program_accuracy_pct": 43.94
+      },
+      "subtract": {
+        "total": 460,
+        "execution_correct": 304,
+        "program_correct": 295,
+        "execution_accuracy_pct": 66.09,
+        "program_accuracy_pct": 64.13
+      },
+      "table_average": {
+        "total": 15,
+        "execution_correct": 13,
+        "program_correct": 0,
+        "execution_accuracy_pct": 86.67,
+        "program_accuracy_pct": 0.0
+      },
+      "table_max": {
+        "total": 10,
+        "execution_correct": 7,
+        "program_correct": 7,
+        "execution_accuracy_pct": 70.0,
+        "program_accuracy_pct": 70.0
+      },
+      "table_min": {
+        "total": 4,
+        "execution_correct": 3,
+        "program_correct": 3,
+        "execution_accuracy_pct": 75.0,
+        "program_accuracy_pct": 75.0
+      },
+      "table_sum": {
+        "total": 10,
+        "execution_correct": 5,
+        "program_correct": 0,
+        "execution_accuracy_pct": 50.0,
+        "program_accuracy_pct": 0.0
+      }
+    }
+  }
+}

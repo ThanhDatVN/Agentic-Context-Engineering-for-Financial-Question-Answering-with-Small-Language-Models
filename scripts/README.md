@@ -4,7 +4,7 @@ Run these from the repository root after installing the package.
 
 | Script | Purpose |
 |---|---|
-| `run_analysis.py [--check]` | Recompute paired statistics, changed cases and retrieval measurements |
+| `run_analysis.py [--check]` | Reproduce published metrics, subgroup tables and retrieval measurements |
 | `generate_predictions.py --help` | Run exported chat prompts with a revision-pinned local vLLM model |
 | `export_historical_predictions.py [--check]` | Recover aligned programs from original Git blobs; requires full history |
 | `audit_historical_results.py` | Verify original blob hashes, counts and recorded run settings |
